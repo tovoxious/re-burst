@@ -393,6 +393,7 @@ static int usage_error(void) {
     fputs("usage: preburst_port --package <file> [--headless (--ticks <n> | --replay <recording> [--ticks <n>])\n"
           "                                  [--input-script <script>] [--rtr-report <file>] [--rtr-packs-check | "
           "--rtr-packs-gift]\n"
+          "                                  [--rtr-pickup-check <times>[:<floor>]]\n"
           "                                  [--start-floor <episode>:<floor> [--rooms | --fights\n"
           "                                     [--fights-level <level>] [--fights-limit <updates>]\n"
           "                                     [--fights-exit]]]\n"
@@ -1735,6 +1736,12 @@ int main(int argc, char** argv) {
             preburst_rtr_packs_check_start();
         } else if (strcmp(argv[i], "--rtr-packs-gift") == 0) {
             preburst_rtr_packs_gift_start();
+        } else if (strcmp(argv[i], "--rtr-pickup-check") == 0 && i + 1 < argc) {
+            int times = 0;
+            int floor = 0;
+            if (sscanf(argv[++i], "%d:%d", &times, &floor) < 1 || times <= 0 || floor < 0 || floor > 10)
+                return usage_error();
+            preburst_rtr_pickup_check_start(times, floor);
         } else if (strcmp(argv[i], "--rooms") == 0) {
             rooms_pass = 1;
         } else if (strcmp(argv[i], "--fights") == 0) {

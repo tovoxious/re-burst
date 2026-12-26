@@ -1501,6 +1501,15 @@ void preburst_rtr_packs_check_start(void);
 void preburst_rtr_packs_check_poll(void);
 // And for the playtest's items (--rtr-packs-gift, the same file).
 void preburst_rtr_packs_gift_start(void);
+// The co-op test's pickup times (seam/rtr_pickup.cpp). In a server's game, the local player's request for an item and
+// the answer that gives it, which the game leader's copy sends. Each pair is a line "rtr_pickup: <item id>
+// <milliseconds>".
+void preburst_rtr_pickup_asked(uint32_t client, uint32_t item);
+void preburst_rtr_pickup_answered(uint32_t client, uint32_t item);
+// --rtr-pickup-check <n>[:<floor>]: once two players stand in a server's game, each copy goes to the floor, when
+// one is given, and there its player drops an item and takes it, n times.
+void preburst_rtr_pickup_check_start(int times, int floor);
+void preburst_rtr_pickup_check_poll(void);
 // The floor the game stands on: the episode the menus chose (selected_episode, plus 1), the current floor and its area
 // (get_current_floor_area, area_initializer_dispatch_table's index); the game's updates since boot, counted by
 // preburst_floor_poll (actor_frame_tick starts again at each area's load), at the ask, and at the first update after it

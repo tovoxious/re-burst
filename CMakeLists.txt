@@ -276,7 +276,8 @@ add_library(preburst_players OBJECT seam/player.cpp seam/floor.cpp seam/texlist.
             seam/draw_state.cpp seam/scene_lights.cpp seam/model_check.cpp seam/online_lobby.cpp
             seam/online_scenes.cpp seam/online_split.cpp seam/online_ui.cpp seam/coop_seat.cpp seam/card_ui.cpp
             seam/keyboard.cpp seam/chat_bar.cpp seam/camera_mouse.cpp seam/movie.cpp
-            seam/rtr_report.cpp seam/rtr_packs.cpp seam/rtr_packs_check.cpp)
+            seam/rtr_report.cpp seam/rtr_packs.cpp seam/rtr_packs_check.cpp
+            seam/rtr_pickup.cpp)
 preburst_port_includes(preburst_players)
 # The game's headers declare its main, which these units take under the game's units' name for it (above).
 target_compile_definitions(preburst_players PRIVATE main=preburst_game_main)
@@ -1456,6 +1457,16 @@ foreach(name IN ITEMS plLbdy00 plLhed00 plLhai01 plLcap01)
     set_tests_properties(rtr_smooth_check_${name} PROPERTIES SKIP_RETURN_CODE 77)
 endforeach()
 set_tests_properties(rtr_smooth_check PROPERTIES SKIP_RETURN_CODE 77)
+# The co-op test's link between two homes (rtr/link/link.hpp), a program of its own that knows nothing of the game. Its
+# tests are rtr/link/tests/link_test.py, on 127.0.0.1.
+if(WIN32)
+    add_executable(rtr-link rtr/link/main.cpp rtr/link/link.cpp rtr/link/seal.cpp)
+    target_compile_features(rtr-link PRIVATE cxx_std_20)
+    target_compile_definitions(rtr-link PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00)
+    target_compile_options(rtr-link PRIVATE -Wall -Wextra)
+    target_link_libraries(rtr-link PRIVATE ws2_32 bcrypt winmm)
+    target_link_options(rtr-link PRIVATE -static)
+endif()
 # The import's compile pass on the disc (importer/models.cpp, tests/models_test.cpp): every tree and model of the files
 # the model converters convert compiled with no failure, and bad parameters or unset vertex state only where named; each
 # file's store written and read back, its models with their keys and counts; each stored offset an element whose

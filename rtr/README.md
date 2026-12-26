@@ -161,6 +161,65 @@ corners put elsewhere.
   the shoulder pads is darker than the original's, which was lit brighter than its shape. Being hit was not seen in the
   hidden runs.
 
+## Two copies and the link (stage 1, Task 7, 2026-12-26)
+
+Two people play together through a small program of ours, `rtr-link` (`rtr/link/`), while newserv on the host's PC does
+the server's work:
+
+```
+friend's game -> rtr-link join == the internet, sealed ==> rtr-link host -> newserv <- host's game
+```
+
+Each game connection is one channel of numbered messages, sent again until they arrive and handed on in order. Packets
+are sealed with AES-256-GCM, with a new key for each session, by Windows' own cryptography. Both sides find each other
+in one
+of two ways:
+
+- **Lines.** Each program asks an address service (STUN) how this home looks from outside, and shows one line of text.
+  The friends send each other that line and paste it. The line holds the internet address and half of the key, so it is
+  for the friend only.
+- **`--key <same words>` on both, and `--peer <host's address>` for the friend**: no service is asked. For Tailscale, the
+  same home, and the tests. Anyone with the words can link, so choose ones that nobody can guess.
+
+If nothing is heard for 15 seconds, the link counts as gone and closes the game's connections. Its own code and not
+that of
+Crests of Courage, which the plan named: that would have been a new download, and the parts we need were small.
+
+```powershell
+.\rtr\two.ps1                # server, link and two windows on one PC, with the friend on the far end of the link
+.\rtr\two.ps1 -DelayMs 40    # the same with 40 ms added each way
+```
+
+The controller plays the window that was clicked last. Profiles, logs and the server's copied folder are in
+`..\rtr-pc-run` (`two`, `two-host`, `two-friend`, `server`). The package is `link.pkg`, the original disc's.
+
+Tests, each on 127.0.0.1 only:
+
+- `python -m pytest rtr/link/tests/link_test.py -q`: a megabyte whole and in order, 5% loss with 60 ms each way, four
+  connections at once, closing, a wrong key, strangers' packets, a dead host, a friend who starts again, pasted lines.
+- `python rtr/tools/two_copies.py --newserv <exe> --out <new folder> [--link] [--delay-ms 40] [--loss 1] [--cut]
+  [--forest] [--pickups 10]`: two hidden copies make characters, meet in a room and do what is asked. About 5 minutes.
+
+### What was measured (2026-12-26)
+
+Ten pickups each, both copies standing in Forest 1, hidden copies on one PC, original disc's data, milliseconds from
+the touch to the item:
+
+| Distance, there and back | Host | Friend |
+|---|---|---|
+| none | 33 | 33 |
+| 80 ms | 34 | 100 |
+| 200 ms | 34 | 234 |
+
+- The host's wait is one step of the game (33 ms). The friend's is one round trip, rounded up to the next steps. The
+  code says the same: the request goes to the game leader's copy, which answers. So the host must also be the leader,
+  who is whoever made the room.
+- With the server in the host's home there is no further detour. Instant pickups (the design's plan, stage 3) would hide
+  the rest.
+- Host's PC gone in the middle of a game: 15 seconds later the friend's game shows its own "line disconnected" message.
+  START leads to the title. It does not close by itself for two minutes.
+- Not measured yet: two homes, and the address service, which was only played by a stand-in on this PC (Task 8).
+
 ## Fixed pre:burst bugs
 
 - The bank's meseta was blank (found by tovox, 2026-12-26). `TWindowDeposit::set_meseta` wrote the balance at the console's

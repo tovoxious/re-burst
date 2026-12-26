@@ -1392,6 +1392,19 @@
       "unit": "psov3/pso/item/TItemReverseTechCtrl"
     },
     {
+      "address": ".text:0x801022FC",
+      "begin": 10558,
+      "blob": "e2ecbf683818fd3148230050e93c9f5770378e18",
+      "end": 11083,
+      "file": "override/TItem_interact.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/item/TItem.cpp",
+      "symbol": "interact__5TItemFUs",
+      "text_sha256": "7ceed3016a55ad2c2427c7a23d8fde57137fa1f762f148c72a7b81222c2d5c1a",
+      "unit": "psov3/pso/item/TItem"
+    },
+    {
       "address": ".text:0x80131D9C",
       "begin": 767,
       "blob": "1a3dfc89940f26422c5cc58ecabe1d2aff843fca",
@@ -5186,6 +5199,19 @@
       "symbol": "handle_6x1F_set_player_floor__FP15game_subcommand",
       "text_sha256": "218ed143556e4dd7e33c80c64288f4a2877bd2d41308c733e7c09da92e365784",
       "unit": "psov3/pso/player/TObjPlayer"
+    },
+    {
+      "address": ".text:0x801021AC",
+      "begin": 11085,
+      "blob": "e2ecbf683818fd3148230050e93c9f5770378e18",
+      "end": 12634,
+      "file": "override/handle_6x59_pick_up_item.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/item/TItem.cpp",
+      "symbol": "handle_6x59_pick_up_item__FP15game_subcommand",
+      "text_sha256": "e4176b62a471d9e503006ef7cc938c53607e290226d54cd3b1cb500a8aa5ac34",
+      "unit": "psov3/pso/item/TItem"
     },
     {
       "address": ".text:0x801354AC",
