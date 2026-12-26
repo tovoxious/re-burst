@@ -35,3 +35,13 @@ $env:SONARLIB_DIR = (Resolve-Path ..\rtr-pc-sonarlib).Path
 
 `rtr\run.ps1 -Profile <name>` uses `..\rtr-pc-run\<name>.pkg` and keeps settings and saves in `..\rtr-pc-run\<name>`.
 Everything after that goes to the game, for example `--backend sdlgpu` or `--set port.input.free_camera=true`.
+
+## Test results on 2026-12-26, before any change of ours
+
+- Without a disc: one failure, `preburst_format` (code layout of four pre:burst files, harmless).
+- With the original disc's package linked as `preburst.pkg`: 27 passed, 55 skipped (most need a software Vulkan driver this PC does not have), 3 failed, of 85.
+  - `preburst_floor_jungle`: a crash while the floor loads. Repeatable. Loading each floor directly shows Episode 2 floors
+    5 to 9 all crash (Central Control Area to Seaside); all of Episode 1 and the other Episode 2 floors load.
+    The official v0.1.0 crashes too (floors 5 and 7 tried), so the bug is pre:burst's.
+  - `preburst_state_hashes`: a replay's internal state differs from the recording at tick 2. Repeatable, cause not known.
+  - `preburst_website`: opening the web page from the game's menu ends the program. Run once, cause not known.
