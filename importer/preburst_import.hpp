@@ -119,6 +119,10 @@ const ReleaseFile* find_release_file(const char* path);
 const std::vector<ReleaseFile>& release_members();
 // The member at exactly path, or nullptr.
 const ReleaseFile* find_release_member(const char* path);
+// The files Return to Ragol changes, in the byte order of their paths, as importer/rtr_files.txt lists them.
+const std::vector<ReleaseFile>& rtr_files();
+// Whether path is one of them and sha1 is Return to Ragol's.
+bool is_rtr_file(const std::string& path, const char* sha1);
 
 // ---- Byte buffers and PRS (cipher.cpp) ----
 

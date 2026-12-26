@@ -275,7 +275,8 @@ target_compile_definitions(preburst_game PRIVATE main=preburst_game_main)
 add_library(preburst_players OBJECT seam/player.cpp seam/floor.cpp seam/texlist.cpp seam/windows.cpp seam/logos.cpp
             seam/draw_state.cpp seam/scene_lights.cpp seam/model_check.cpp seam/online_lobby.cpp
             seam/online_scenes.cpp seam/online_split.cpp seam/online_ui.cpp seam/coop_seat.cpp seam/card_ui.cpp
-            seam/keyboard.cpp seam/chat_bar.cpp seam/camera_mouse.cpp seam/movie.cpp)
+            seam/keyboard.cpp seam/chat_bar.cpp seam/camera_mouse.cpp seam/movie.cpp
+            seam/rtr_report.cpp)
 preburst_port_includes(preburst_players)
 # The game's headers declare its main, which these units take under the game's units' name for it (above).
 target_compile_definitions(preburst_players PRIVATE main=preburst_game_main)
@@ -1354,11 +1355,13 @@ add_test(NAME preburst_asm COMMAND preburst_asm)
 # the program as text.
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/importer/disc.txt" preburst_release_text)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/importer/members.txt" preburst_members_text)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/importer/rtr_files.txt" preburst_rtr_text)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/importer/disc.txt"
-                                                               "${CMAKE_CURRENT_SOURCE_DIR}/importer/members.txt")
+                                                               "${CMAKE_CURRENT_SOURCE_DIR}/importer/members.txt"
+                                                               "${CMAKE_CURRENT_SOURCE_DIR}/importer/rtr_files.txt")
 file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/importer/release_text.cpp"
      CONTENT
-         "// Written by CMakeLists.txt from importer/disc.txt and importer/members.txt.\nnamespace preburst_import {\nextern const char release_text[];\nconst char release_text[] = R\"preburst(@preburst_release_text@)preburst\";\nextern const char members_text[];\nconst char members_text[] = R\"preburst(@preburst_members_text@)preburst\";\n} // namespace preburst_import\n"
+         "// Written by CMakeLists.txt from importer/disc.txt and importer/members.txt.\nnamespace preburst_import {\nextern const char release_text[];\nconst char release_text[] = R\"preburst(@preburst_release_text@)preburst\";\nextern const char members_text[];\nconst char members_text[] = R\"preburst(@preburst_members_text@)preburst\";\nextern const char rtr_text[];\nconst char rtr_text[] = R\"preburst(@preburst_rtr_text@)preburst\";\n} // namespace preburst_import\n"
      @ONLY)
 add_library(preburst_import_lib STATIC importer/rules.cpp importer/converters.cpp importer/release.cpp
             importer/cipher.cpp

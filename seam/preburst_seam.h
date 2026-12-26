@@ -1491,6 +1491,11 @@ int preburst_player_position(uint32_t slot, float* xyz);
 void preburst_floor_start(int episode, int floor);
 // After each update of the game's main loop. The game's thread.
 void preburst_floor_poll(void);
+
+// Asks for the report of the game's data at path, before the game's thread starts (--rtr-report, seam/rtr_report.cpp),
+// and writes it once Pioneer 2 stands: called where preburst_floor_poll is.
+void preburst_rtr_report_start(const char* path);
+void preburst_rtr_report_poll(void);
 // The floor the game stands on: the episode the menus chose (selected_episode, plus 1), the current floor and its area
 // (get_current_floor_area, area_initializer_dispatch_table's index); the game's updates since boot, counted by
 // preburst_floor_poll (actor_frame_tick starts again at each area's load), at the ask, and at the first update after it

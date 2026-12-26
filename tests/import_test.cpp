@@ -522,6 +522,22 @@ void release_table() {
     CHECK(find_release_file(files.back().path.c_str()) == &files.back());
 }
 
+void rtr_table() {
+    const std::vector<ReleaseFile>& files = rtr_files();
+    CHECK(files.size() == 19);
+    for (const ReleaseFile& file : files) {
+        const ReleaseFile* original = find_release_file(file.path.c_str());
+        REQUIRE(original != nullptr);
+        CHECK(file.sha1.size() == 40);
+        CHECK(file.sha1 != original->sha1);
+        CHECK(is_rtr_file(file.path, file.sha1.c_str()));
+        CHECK(!is_rtr_file(file.path, "0000000000000000000000000000000000000000"));
+    }
+    CHECK(!is_rtr_file("ItemPMT.prs", files.front().sha1.c_str()));
+    CHECK(!is_rtr_file("PsoV3.dol", files.front().sha1.c_str()));
+    CHECK(!is_rtr_file("", files.front().sha1.c_str()));
+}
+
 void prs_layer() {
     for (size_t size : {size_t{0}, size_t{1}, size_t{7}, size_t{300}, size_t{70000}}) {
         Bytes plain = pattern(size, static_cast<uint32_t>(size));
@@ -1616,6 +1632,7 @@ int units(const fs::path& work) {
     first_match();
     rows_and_registry();
     release_table();
+    rtr_table();
     prs_layer();
     cipher_layer();
     relocation_layer();

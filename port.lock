@@ -5487,6 +5487,19 @@
       "unit": "psov3/pso/map/FloorWaveEvents"
     },
     {
+      "address": ".text:0x8011CE40",
+      "begin": 1442,
+      "blob": "5a3ff6248a02d7ab0273d92356b785b3e9fe84a4",
+      "end": 1641,
+      "file": "override/load_item_pmt.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/item/item_pmt.cpp",
+      "symbol": "load_item_pmt__Fv",
+      "text_sha256": "91b8ae380cdc3b378fa978151dec259e6d2ff253a2d61c59e9a33b69f2058424",
+      "unit": "psov3/pso/item/item_pmt"
+    },
+    {
       "address": ".text:0x803E1D90",
       "begin": 3041,
       "blob": "aa0ca031d57dbd727676b01c3c18aa5567aa728b",

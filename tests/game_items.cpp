@@ -1188,7 +1188,7 @@ int preburst_check_item_files(const char* dir) {
             }
             Loaded loaded;
             Tree tree;
-            const size_t size = pmt ? 0x10000 : 0x1000;
+            const size_t size = pmt ? 0x20000 : 0x1000; // override/load_item_pmt.cpp
             std::printf("preburst_item_files: %s: %zu bytes decoded on the console\n", path.c_str(), console.size());
             if (!load_prs(host, size, loaded) ||
                 !tree.load(console, loaded.plain, reinterpret_cast<const uint8_t*>(loaded.block.data())))

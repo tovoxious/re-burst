@@ -115,9 +115,52 @@ class Import {
         return sl_import_source_find(imp_, path.c_str(), &index) == SL_OK;
     }
 
+    // Whether the disc is Return to Ragol's, in rtr: it has all of its files, or none. A disc with some of them is half
+    // patched, and is refused with each file that differs. Four of them are copied, which no other check reads.
+    bool check_rtr(bool& rtr) {
+        std::vector<sl_import_check> checks;
+        for (const ReleaseFile& file : rtr_files()) {
+            if (present(file.path))
+                checks.push_back(sl_import_check{file.path.c_str(), file.sha1.c_str()});
+        }
+        rtr = false;
+        if (checks.empty())
+            return true;
+        std::vector<sl_import_check_result> results(checks.size());
+        const sl_result r = sl_import_verify(imp_, checks.data(), static_cast<uint32_t>(checks.size()), results.data());
+        if (r != SL_OK && r != SL_ERROR_VERSION_MISMATCH && r != SL_ERROR_IO && r != SL_ERROR_NOT_FOUND)
+            return fail(std::string("cannot check the disc's files: ") + sl_result_string(r));
+        size_t matching = 0;
+        for (const sl_import_check_result& got : results)
+            matching += got.result == SL_OK;
+        if (matching == 0)
+            return true;
+        rtr = matching == rtr_files().size();
+        if (rtr)
+            return true;
+        for (const ReleaseFile& file : rtr_files()) {
+            if (!present(file.path))
+                fail("the disc has no " + file.path + ", which Return to Ragol 1.3.3c8 has");
+        }
+        for (size_t i = 0; i < checks.size(); ++i) {
+            if (results[i].result == SL_ERROR_VERSION_MISMATCH)
+                fail(std::string(checks[i].path) + " has the SHA-1 " + results[i].sha1 + ", not " + checks[i].sha1 +
+                     ", Return to Ragol 1.3.3c8's, as the disc's other files are");
+            else if (results[i].result != SL_OK)
+                fail(std::string("cannot read ") + checks[i].path +
+                     " from the disc: " + sl_result_string(results[i].result));
+        }
+        return false;
+    }
+
     // The executables and every file converted, against the release's SHA-1s; a file the release does not list is
     // checked against no_sha1, so the failure gives its own.
     bool check_files() {
+        bool rtr = false;
+        if (!check_rtr(rtr))
+            return false;
+        if (rtr)
+            std::fprintf(log_, "preburst-import: the disc has Return to Ragol 1.3.3c8's data\n");
         std::vector<std::string> paths;
         for (const char* path : executables) {
             if (!present(path))
@@ -145,6 +188,8 @@ class Import {
             const sl_import_check_result& got = results[i];
             if (got.result == SL_OK)
                 continue;
+            if (rtr && got.result == SL_ERROR_VERSION_MISMATCH && is_rtr_file(paths[i], got.sha1))
+                continue;
             if (got.result != SL_ERROR_VERSION_MISMATCH) {
                 fail("cannot read " + paths[i] + " from the disc: " + sl_result_string(got.result));
             } else if (std::strcmp(checks[i].sha1, no_sha1) == 0) {
@@ -155,7 +200,7 @@ class Import {
                      ", GPOE8P revision 2's, which the importer reads");
             }
         }
-        return false;
+        return !failed_;
     }
 
     // Records path, the package's, as left out of it.

@@ -187,7 +187,8 @@ constexpr sl_schema_target item_rare_drop_root =
 // into (load_item_pmt, item_pmt.cpp:507; TItemMag::load_data_files, TItemMag.cpp:438; RelocatedFile::RelocatedFile,
 // TItemLoad.cpp:286-304), and the bytes of each of the drop tables' buffers, into which load_relocatable_file reads
 // a member whole (TItemDrop.cpp:333,337,884-885).
-constexpr size_t item_pmt_buffer = 0x10000;
+// ItemPMT.prs's is raised from the console's 0x10000 for Return to Ragol (override/load_item_pmt.cpp).
+constexpr size_t item_pmt_buffer = 0x20000;
 constexpr size_t mag_edit_buffer = 0x1000;
 constexpr size_t item_drop_buffer = 0xC00;
 

@@ -45,3 +45,27 @@ Everything after that goes to the game, for example `--backend sdlgpu` or `--set
     The official v0.1.0 crashes too (floors 5 and 7 tried), so the bug is pre:burst's.
   - `preburst_state_hashes`: a replay's internal state differs from the recording at tick 2. Repeatable, cause not known.
   - `preburst_website`: opening the web page from the game's menu ends the program. Run once, cause not known.
+
+## Return to Ragol's data (1.3.3c8, 2026-12-26)
+
+```powershell
+python rtr\tools\make_source.py --original <PSO Plus.iso> --rtr <RtR-1.3.3c8-Wide.iso> --out ..\rtr-pc-run\rtr-source
+.\build\preburst-import.exe ..\rtr-pc-run\rtr-source ..\rtr-pc-run\rtr.pkg ..\rtr-pc-run\import-cache
+```
+
+The importer takes all 19 changed files of the release (`importer/rtr_files.txt`) or none of them. The original program
+file stays: the PC game is compiled from source, so only the release's data is here, none of its code changes yet.
+RtR's item table is 67,168 bytes, more than the game's 65,536 byte buffer, so `override/load_item_pmt.cpp` doubles it.
+
+Check that the running game reads the release's data (it writes the report 300 updates after Pioneer 2 stands; the run
+ends at `--ticks`):
+
+```powershell
+.\build\preburst_port.exe --package ..\rtr-pc-run\rtr.pkg --headless --input-script tests\episode1_input.txt --start-floor 1:0 --rtr-report ..\rtr-pc-run\report.tsv --ticks 5200
+python rtr\tools\compare_report.py ..\rtr-pc-run\report.tsv <gamedata.json> ..\rtr-pc-run\rtr-source
+```
+
+Result: 0 differences over every item name, every weapon's ATP, all 96 Episode 1 enemy slots in 4 difficulties, and
+every Episode 1 enemy rare drop in 4 difficulties and 10 section IDs. The original disc's package gives 4,336. Not
+compared: Episode 2 enemies and drops, box drops, common drops, quests. The original disc still imports byte for byte
+the same as before these changes. Tests without a disc: 95 passed and the same one failure as before.

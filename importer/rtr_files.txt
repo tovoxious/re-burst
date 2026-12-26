@@ -1,0 +1,21 @@
+# Return to Ragol 1.3.3c8, the Widescreen disc: the data files that differ from GPOE8P revision 2's, in the byte
+# order of their paths, each with its size and SHA-1. The importer takes a disc with all of them, or with none.
+BattleParamEntry.dat 62976 396451e10d3932df0c489fb1ac90e65caed996d4
+BattleParamEntry_lab.dat 62976 3d69481556508094bcf8da24c3ee5a58fa1ed7c0
+BattleParamEntry_lab_on.dat 62976 44e246c1a858d2b3d38e84739de1c0341c028ebb
+BattleParamEntry_on.dat 62976 69081bb0d87843af9b099a78ce261532b23c12ab
+ItemPMT.prs 17447 9b970b4d23efbed5157daa2122afeda3368f17b9
+JudgeItem.rel 608 fc6d538e55c507809fb6426fd710b576b73a7726
+TextEnglish.pr2 44577 3ed7b30228bff4e5ea3e233301926162664ca06c
+TextEnglish.pr3 113 1c70c4bdf095e424bfa34d483cc9b7f63d182784
+TextFrench.pr2 41156 73480b762db52217b51a4d059ea4149a1b24fcdb
+TextFrench.pr3 113 a807184a6de53fb25c85dff3995f0774258fb713
+TextGerman.pr2 41637 51362731381e39be4c8f40f14502ecb214e546a6
+TextGerman.pr3 113 6db5fa9f670f5670359310f7047d43d1c785ef2a
+TextJapanese.pr2 42129 f3c04606a7cd319997886942081269eee61afbd8
+TextJapanese.pr3 116 bbbb648e9a2ac0a044723c47dcd8fe129a9bec01
+TextSpanish.pr2 40385 31dcd3f38dca7cbfdb28fc8fe807ba10d5e239e6
+TextSpanish.pr3 113 24ecb99a1fe43137312b219c538a4bb76fbcb208
+ToolRandom.rel 672 c763009b42dad7d24aa8d3e11e6999e9d7fa05a8
+itempt.gsl 667648 fee422eca517ccefedbda9f9ec04e2b11d293641
+itemrt.gsl 258048 5a2c071c50728a6b5325c52e9d078220765e729c

@@ -13,6 +13,7 @@ namespace preburst_import {
 
 extern const char release_text[];
 extern const char members_text[];
+extern const char rtr_text[];
 
 namespace {
 
@@ -85,5 +86,15 @@ const std::vector<ReleaseFile>& release_members() {
 }
 
 const ReleaseFile* find_release_member(const char* path) { return find(release_members(), path); }
+
+const std::vector<ReleaseFile>& rtr_files() {
+    static const std::vector<ReleaseFile> files = parse(rtr_text, "rtr_files.txt");
+    return files;
+}
+
+bool is_rtr_file(const std::string& path, const char* sha1) {
+    const ReleaseFile* file = find(rtr_files(), path.c_str());
+    return file != nullptr && file->sha1 == sha1;
+}
 
 } // namespace preburst_import
