@@ -137,6 +137,9 @@ struct SmoothRule {
     std::vector<sl_ninja_smooth_piece> pieces;
     std::vector<sl_ninja_smooth_move> moves;
     std::vector<sl_ninja_smooth_lining> linings;
+    std::vector<sl_ninja_smooth_skin> skins;
+    std::vector<sl_ninja_smooth_light> lights;
+    std::vector<uint32_t> blunts;
     std::vector<sl_ninja_smooth_hair> hairs;
     sl_ninja_smooth_fur fur;   // with hairs alone
     std::vector<Shape> shapes; // one a piece, empty for a kept one

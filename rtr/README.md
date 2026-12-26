@@ -118,7 +118,21 @@ picture of hairs, so the tips stand out from the body. The importer makes the la
   three and at six times the console's resolution. The slowest frame is the same as without fur (2.6 ms).
 - The package grows by 250 MB, as each of the forest's files holds its own copy of the layers.
 - A new version of the model format: packages made before it draw no models and must be imported again.
-- Not looked at in the game yet: the Gobooma and the Gigobooma (only in the picture test), and shimmer in motion.
+- Played on 2026-12-26: the fur is noticeable and does not shimmer much.
+
+## Head seams and shoulder pads (2026-12-26)
+
+The Gobooma and the Gigobooma had a dark line up the crest of the head, from three causes, each with its own cure:
+
+- The skin's corners at the crest lay on the black around the painted fur: `skin` lines in `importer/rtr_shapes.txt` slide them
+  onto it.
+- The Gigobooma's left and right halves were up to 0.009 apart, so they were not joined: sonarlib now joins corners nearer
+  than 0.012 (it was 0.005). The hero's four models and the Booma and the Gobooma join as they did before.
+- The top is as pointed as a claw, so it was kept sharp and the fur parted along it: a `blunt` line rounds it off. The claws,
+  the horn and the teeth stay sharp.
+
+The hero's orange shoulder pads were darker on their sides than the original's: a `light` line for each lights them as if
+they leaned up a little, which puts them just under the original's brightness.
 
 ## The hero: a RAmarl with hair 2 (2026-12-26)
 

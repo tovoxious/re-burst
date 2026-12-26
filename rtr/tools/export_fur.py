@@ -3,7 +3,8 @@
 
     python export_fur.py <folder of fur7.py> <folder of rtr_model_corners' outputs> <importer/rtr_shapes.txt>
 
-Each model's part is a fur line, its length, layers, how often the hairs' picture repeats and the way it lies, and the
+Each model's part is a skin line for each corner of the crest whose texture coordinates slide, a blunt line for
+its top, a fur line, its length, layers, how often the hairs' picture repeats and the way it lies, and the
 corners that have fur, each with its share of the length. Everything else in the file stays. No game data goes in."""
 import sys
 from pathlib import Path
@@ -12,7 +13,7 @@ import numpy as np
 
 tools, corners, out = map(Path, sys.argv[1:4])
 sys.path[:0] = [str(tools)]
-from fur7 import LAY, LAYERS, LENGTH, NAMES, TILE_, all_lengths  # noqa: E402
+from fur7 import LAY, LAYERS, LENGTH, NAMES, SKIN, TILE_, TIP, all_lengths  # noqa: E402
 
 
 def around(faces, points):
@@ -42,16 +43,25 @@ if __name__ == "__main__":
         d = np.linalg.norm(at[:, None] - mesh.P[None], axis=2)
         assert d.min(1).max() < 0.02 and d.min(0).max() < 0.02, (name, d.min(1).max(), d.min(0).max())
         ours, theirs = around(tri, at), around(mesh.F, mesh.P)
-        hairs = []
+        hairs, skins = [], []
         for i in range(count):
             same = np.flatnonzero(d[i] < 0.02)
             alike = [len(ours[i] & theirs[k]) / max(len(ours[i] | theirs[k]), 1) for k in same]
             least = min(float(share[k]) for k, a in zip(same, alike) if a == max(alike))
             if len(same) > 1:
                 print(f"  {i} is one of {same.tolist()}:", [round(a, 2) for a in alike], share[same].tolist(), "->", least)
+            by = {SKIN[name].get(int(k), (0, 0)) for k in same}
+            assert len(by) == 1, (name, i, by)
+            if any(slide := by.pop()):
+                skins.append(f"skin {i} {slide[0] / 256:.6f} {slide[1] / 256:.6f}")
             if least > 0:
                 hairs.append((i, least))
-        text += [head, f"fur {LENGTH} {LAYERS} {TILE_} " + " ".join(map(str, LAY))]
+        assert len(skins) == len(SKIN[name])
+        if name in TIP:
+            top = np.flatnonzero(d[:, TIP[name]] < 0.02)
+            assert len(top) == 1
+            skins.append(f"blunt {top[0]}")
+        text += [head, *skins, f"fur {LENGTH} {LAYERS} {TILE_} " + " ".join(map(str, LAY))]
         text += ["hair " + " ".join(f"{i} {s:g}" for i, s in hairs[n:n + 12]) for n in range(0, len(hairs), 12)]
         print(name, count, "corners,", len(hairs), "with fur")
     out.write_text("\n".join(text) + "\n", encoding="ascii", newline="\n")

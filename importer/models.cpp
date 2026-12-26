@@ -202,7 +202,8 @@ class CompileSink final : public ModelSink {
         // Crisp edges, pieces and moves are of the whole tree: its models drawn alone stay as they are, and grow no
         // fur.
         const bool alone = walk == ModelWalk::model && smooth_ != nullptr &&
-                           (smooth_->crisp_edge_count != 0 || smooth_->piece_count != 0 || smooth_->move_count != 0);
+                           (smooth_->crisp_edge_count != 0 || smooth_->piece_count != 0 || smooth_->move_count != 0 ||
+                            smooth_->skin_count != 0 || smooth_->light_count != 0 || smooth_->blunt_count != 0);
         sl_ninja_smooth bare{};
         if (smooth_ != nullptr)
             bare = *smooth_;
@@ -346,7 +347,7 @@ constexpr const char* model_recipes[] = {
     "rel.shape_samples", "afs.ninja",    "afs-prs.ninja", "rel.scene",        "rel.radar",         "gsl"};
 
 // The version of what the rounding off makes: raised when the kit would round the same model another way.
-constexpr uint32_t smooth_version = 4;
+constexpr uint32_t smooth_version = 5;
 
 void fnv(uint32_t& hash, uint32_t value) {
     for (int i = 0; i < 4; ++i) {
@@ -421,6 +422,19 @@ uint32_t smooth_entry_version(uint32_t version, const char* path) {
                 fnv(hash, fur->hairs[i].corner);
                 mix_floats(&fur->hairs[i].share, 1);
             }
+        }
+        fnv(hash, smooth->skin_count);
+        for (uint32_t i = 0; i < smooth->skin_count; ++i) {
+            fnv(hash, smooth->skins[i].corner);
+            mix_floats(smooth->skins[i].by, 2);
+        }
+        fnv(hash, smooth->blunt_count);
+        for (uint32_t i = 0; i < smooth->blunt_count; ++i)
+            fnv(hash, smooth->blunts[i]);
+        fnv(hash, smooth->light_count);
+        for (uint32_t i = 0; i < smooth->light_count; ++i) {
+            fnv(hash, smooth->lights[i].corner);
+            mix_floats(smooth->lights[i].towards, 3);
         }
         fnv(hash, smooth->move_count);
         for (uint32_t i = 0; i < smooth->move_count; ++i) {

@@ -34,6 +34,10 @@ BERET = {0: .20, 10: .20, 11: .24, 25: .32, 26: .32, 27: .08, 33: .32, 34: .08}
 # The bare ear, out by so much, as the rounded hair is fuller there than the flat one it stood out of.
 EAR = {13: .22, 14: .24, 15: .12, 16: .10, 17: .22, 18: .20}
 
+# The sides of the orange shoulder pads face down a little and were lit by the corners they shared with the tops; with crisp
+# edges they are not, so the corner in the middle of each lights them as if they leaned up by so much.
+PADS, PAD_LIGHT = (155, 148), 0.5
+
 
 def kit(name):
     data = (corners / f"{name}.corners").read_bytes()
@@ -87,10 +91,13 @@ if __name__ == "__main__":
             "# flat, a corner of a piece that is not rounded off, and its size; swap, a corner of a piece that",
             "# another takes the place of, and the counts of its vertices (v: place, normal, texture coordinates) and",
             "# triangles (f); fur, its length, layers, how often the hairs' picture repeats and the way it lies, and hair,",
-            "# corners and their share of that length, by rtr/tools/export_fur.py. sl_ninja_smooth says what each does. The",
-            "# hands are our own shapes.",
+            "# corners and their share of that length, by rtr/tools/export_fur.py; skin, a corner whose texture coordinates",
+            "# slide, and by how much; light, a corner whose triangles are lit as if they leaned some way, and which;",
+            "# blunt, a corner that is rounded off though it is a pointed one.",
+            "# sl_ninja_smooth says what each does. The hands are our own shapes.",
             "model plLbdy00.nj"]
     text += crisp([e for e in SHARP if not set(e) & dropped], body)
+    text += [f"light {body[i]} 0 {PAD_LIGHT} 0" for i in PADS]
     text.append(f"flat {first[2]} 1.13")
     text += swap(first[0], free, False) + swap(first[1], grip, True)
     _, cap = part("plLcap01")

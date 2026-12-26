@@ -1189,6 +1189,12 @@ void convert_with_models_entries(const fs::path& work) {
     CHECK(smooth_copies("plLnj.bml").size() == 7 && smooth_copies("plZsmpnj.afs").size() == 7 &&
           smooth_copies("plKnj.bml").empty());
     CHECK(hero->smooth_texcoords == 1 && hero->crisp_edge_count > 50 && hero->piece_count == 3);
+    CHECK(hero->light_count == 2 && hero->skin_count == 0);
+    CHECK(find_smooth("re8_b_beast_wola_body.nj")->skin_count == 0);
+    CHECK(find_smooth("re8_b_rdbeast_wola_body.nj")->skin_count == 3);
+    CHECK(find_smooth("re8_b_rdbeast_wola_body.nj")->blunt_count == 1);
+    CHECK(find_smooth("re8_b_srdbeast_wola_body.nj")->blunt_count == 1);
+    CHECK(find_smooth("re8_b_srdbeast_wola_body.nj")->skin_count == 3);
     CHECK(hero->pieces[0].positions == nullptr && hero->pieces[0].scale > 1.1f);
     for (uint32_t i = 1; i < 3; ++i)
         CHECK(hero->pieces[i].vertex_count > 1000 && hero->pieces[i].index_count > 3000);

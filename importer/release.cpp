@@ -140,6 +140,18 @@ void read_shapes(std::vector<SmoothRule>& rules) {
             sl_ninja_smooth_lining lining{};
             words >> lining.corner >> lining.depth >> lining.facing[0] >> lining.facing[1] >> lining.facing[2];
             rule->linings.push_back(lining);
+        } else if (kind == "skin") {
+            sl_ninja_smooth_skin skin{};
+            words >> skin.corner >> skin.by[0] >> skin.by[1];
+            rule->skins.push_back(skin);
+        } else if (kind == "blunt") {
+            uint32_t corner = 0;
+            words >> corner;
+            rule->blunts.push_back(corner);
+        } else if (kind == "light") {
+            sl_ninja_smooth_light light{};
+            words >> light.corner >> light.towards[0] >> light.towards[1] >> light.towards[2];
+            rule->lights.push_back(light);
         } else if (kind == "fur") {
             sl_ninja_smooth_fur& fur = rule->fur;
             good = fur.layers == 0;
@@ -204,6 +216,12 @@ void read_shapes(std::vector<SmoothRule>& rules) {
         r.smooth.move_count = static_cast<uint32_t>(r.moves.size());
         r.smooth.linings = r.linings.data();
         r.smooth.lining_count = static_cast<uint32_t>(r.linings.size());
+        r.smooth.skins = r.skins.data();
+        r.smooth.skin_count = static_cast<uint32_t>(r.skins.size());
+        r.smooth.lights = r.lights.data();
+        r.smooth.light_count = static_cast<uint32_t>(r.lights.size());
+        r.smooth.blunts = r.blunts.data();
+        r.smooth.blunt_count = static_cast<uint32_t>(r.blunts.size());
         r.fur.hairs = r.hairs.data();
         r.fur.hair_count = static_cast<uint32_t>(r.hairs.size());
         r.smooth.fur = r.fur.layers != 0 ? &r.fur : nullptr;
