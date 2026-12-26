@@ -83,15 +83,13 @@ which were used, so a save means the same in both.
 Not in yet, so only for test characters: items past the 30th are not saved, and the shop, bank, mag and equip menus show
 only the first 30. They leave the rest out; they never write past their lists.
 
-## A Dolphin save
+`rtr\run.ps1 ... --rtr-packs-gift` is for playtests: a character with no pack used or held gets two Rico's Blessings, an
+Elly's Grace, and Sabers up to 30 items. Only for test characters.
 
-PSO ties a save to its memory card's serial number. `sl-card import` from a card image keeps the serial, but from loose
-`.gci` files it makes a card with a new one, and the game does not take the save as its own. For loose files:
+## A console or Dolphin save cannot be loaded yet (2026-12-26)
 
-```powershell
-cmake --build --preset default --target sl-card
-sl-card --user-dir <profile> import card-a <gci folder>
-sl-card --user-dir <profile> export card-a card.raw
-python rtr\tools\card_serial.py <PSO_SYSTEM .gci> card.raw card-serial.raw
-sl-card --user-dir <profile> import card-a card-serial.raw --replace
-```
+`sl-card import` copies the files, but the port reads and writes their numbers in the PC's byte order, and a GameCube save
+has them in the other. The game then calls a sound save damaged and offers to delete it. **Never answer yes, and never
+import the only copy of a card.** newserv refuses the port's own saves for the same reason. The proof: the system file's
+checksum is right in console order on a Dolphin card and right in PC order on the port's. PSO also ties a save to its
+card's serial number, which importing loose `.gci` files changes. Both belong to the save work.

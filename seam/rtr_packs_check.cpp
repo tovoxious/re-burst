@@ -3,6 +3,9 @@
 // character is given items the way the game gives them, uses the packs in and out of order, and fills each capacity.
 // Each check is a line "preburst_rtr_check: ok|FAILED <what>", then "preburst_rtr_check: <n> failures". It changes the
 // character, so it is only for a run without a save. Nothing runs when it was not asked for.
+//
+// --rtr-packs-gift is for a playtest instead: a character who has used no pack and holds none gets two Rico's Blessings
+// and an Elly's Grace, and then Sabers until the pack is full. It is asked for only with a test character.
 #include "preburst_seam.h"
 #include "rtr_packs.h"
 
@@ -33,6 +36,7 @@ constexpr int first_step = 300; // updates after Pioneer 2 stands
 constexpr int step_length = 30; // for a used item to go
 
 bool asked;
+bool gift_asked;
 int stood;
 int failures;
 
@@ -106,6 +110,28 @@ void check_window(int items, const char* what) {
     window->queue_destruction();
 }
 
+bool holds_a_pack(TObjPlayer* player) {
+    return find_pack(player, 1) != -1 || find_pack(player, 2) != -1 || find_pack(player, 3) != -1;
+}
+
+void gift(TObjPlayer* player) {
+    const bool wanted = rtr_pack_tier() == 0 && !holds_a_pack(player) && held(player) <= rtr_console_items - 3;
+    if (wanted) {
+        give(player, 3, 0x11, 3);
+        give(player, 3, 0x11, 3);
+        give(player, 3, 0x11, 4);
+        while (held(player) < rtr_console_items) {
+            const int before = held(player);
+            give(player, 0, 1, 0);
+            if (held(player) == before)
+                break;
+        }
+    }
+    std::printf("preburst_rtr_gift: %s, %d of %d items, tier %d\n", wanted ? "given" : "not given", held(player),
+                rtr_pack_capacity(), rtr_pack_tier());
+    std::fflush(stdout);
+}
+
 void step(TObjPlayer* player, int number) {
     switch (number) {
     case 0:
@@ -155,14 +181,23 @@ void step(TObjPlayer* player, int number) {
 
 extern "C" void preburst_rtr_packs_check_start(void) { asked = true; }
 
+extern "C" void preburst_rtr_packs_gift_start(void) { gift_asked = true; }
+
 extern "C" void preburst_rtr_packs_check_poll(void) {
-    if (!asked || main_phase_state.cur != offline_game_phase || get_current_floor() != 0 ||
+    if ((!asked && !gift_asked) || main_phase_state.cur != offline_game_phase || get_current_floor() != 0 ||
         is_area_change_pending() != 0)
         return;
     TObjPlayer* const player = get_player_by_client_id(local_client_id);
     if (player == NULL)
         return;
     const int since = ++stood - first_step;
+    if (gift_asked) {
+        if (since >= 0) {
+            gift_asked = false;
+            gift(player);
+        }
+        return;
+    }
     if (since >= 0 && since % step_length == 0)
         step(player, since / step_length);
 }
