@@ -1357,12 +1357,14 @@ add_test(NAME preburst_asm COMMAND preburst_asm)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/importer/disc.txt" preburst_release_text)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/importer/members.txt" preburst_members_text)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/importer/rtr_files.txt" preburst_rtr_text)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/importer/rtr_models.txt" preburst_rtr_models_text)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/importer/disc.txt"
                                                                "${CMAKE_CURRENT_SOURCE_DIR}/importer/members.txt"
-                                                               "${CMAKE_CURRENT_SOURCE_DIR}/importer/rtr_files.txt")
+                                                               "${CMAKE_CURRENT_SOURCE_DIR}/importer/rtr_files.txt"
+                                                               "${CMAKE_CURRENT_SOURCE_DIR}/importer/rtr_models.txt")
 file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/importer/release_text.cpp"
      CONTENT
-         "// Written by CMakeLists.txt from importer/disc.txt and importer/members.txt.\nnamespace preburst_import {\nextern const char release_text[];\nconst char release_text[] = R\"preburst(@preburst_release_text@)preburst\";\nextern const char members_text[];\nconst char members_text[] = R\"preburst(@preburst_members_text@)preburst\";\nextern const char rtr_text[];\nconst char rtr_text[] = R\"preburst(@preburst_rtr_text@)preburst\";\n} // namespace preburst_import\n"
+         "// Written by CMakeLists.txt from importer/disc.txt and importer/members.txt.\nnamespace preburst_import {\nextern const char release_text[];\nconst char release_text[] = R\"preburst(@preburst_release_text@)preburst\";\nextern const char members_text[];\nconst char members_text[] = R\"preburst(@preburst_members_text@)preburst\";\nextern const char rtr_text[];\nconst char rtr_text[] = R\"preburst(@preburst_rtr_text@)preburst\";\nextern const char rtr_models_text[];\nconst char rtr_models_text[] = R\"preburst(@preburst_rtr_models_text@)preburst\";\n} // namespace preburst_import\n"
      @ONLY)
 add_library(preburst_import_lib STATIC importer/rules.cpp importer/converters.cpp importer/release.cpp
             importer/cipher.cpp
@@ -1435,6 +1437,14 @@ add_executable(preburst_ninja_disc tests/ninja_disc.cpp tests/disc_image.cpp)
 target_link_libraries(preburst_ninja_disc PRIVATE preburst_import_lib sonar::kit_ninja sonar::fmt_disc)
 add_test(NAME preburst_ninja_disc COMMAND preburst_ninja_disc "${CMAKE_CURRENT_SOURCE_DIR}/decomp/orig/GPOE8P")
 set_tests_properties(preburst_ninja_disc PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
+# The rounded Booma against the picture test's (rtr/tools/smooth_reference.py), whose points are made from the game's
+# files and stay in build/ref. Skipped (77) when they are not there.
+add_executable(rtr_smooth_check rtr/tools/smooth_check.cpp)
+target_link_libraries(rtr_smooth_check PRIVATE sonar::kit_ninja)
+target_compile_features(rtr_smooth_check PRIVATE cxx_std_20)
+target_include_directories(rtr_smooth_check PRIVATE "${sonarlib_SOURCE_DIR}/kits/ninja/src")
+add_test(NAME rtr_smooth_check COMMAND rtr_smooth_check "${CMAKE_CURRENT_BINARY_DIR}/ref")
+set_tests_properties(rtr_smooth_check PROPERTIES SKIP_RETURN_CODE 77)
 # The import's compile pass on the disc (importer/models.cpp, tests/models_test.cpp): every tree and model of the files
 # the model converters convert compiled with no failure, and bad parameters or unset vertex state only where named; each
 # file's store written and read back, its models with their keys and counts; each stored offset an element whose

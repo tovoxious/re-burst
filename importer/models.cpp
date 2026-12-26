@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstring>
 #include <map>
 
 namespace preburst_import {
@@ -34,14 +35,16 @@ bool is_model_body(const sl_schema_type* type) {
 }
 
 sl_result compile_console_model(const uint8_t* data, size_t size, uint32_t address, ModelFormat format, uint32_t flags,
-                                sl_ninja_model** out) {
+                                sl_ninja_model** out, const sl_ninja_smooth* smooth) {
     sl_ninja_buffer buffer{data, size, model_data_base};
     sl_ninja_source source{};
     source.struct_size = sizeof source;
     source.memory = sl_ninja_buffer_memory;
     source.user = &buffer;
-    return format == ModelFormat::ginja ? sl_ninja_compile_ginja(&source, address, flags, out)
-                                        : sl_ninja_compile_chunk(&source, address, flags, out);
+    if (format == ModelFormat::ginja)
+        return sl_ninja_compile_ginja(&source, address, flags, out);
+    return smooth != nullptr ? sl_ninja_compile_chunk_smooth(&source, address, flags, smooth, out)
+                             : sl_ninja_compile_chunk(&source, address, flags, out);
 }
 
 namespace {
@@ -79,8 +82,8 @@ constexpr uint64_t child_offset = 0x2C, sibling_offset = 0x30;
 class CompileSink final : public ModelSink {
   public:
     CompileSink(ModelStore& store, std::vector<std::pair<std::string, ModelTally>>& tallies,
-                std::vector<ModelNote>* notes)
-        : tallies_(tallies), notes_(notes) {
+                std::vector<ModelNote>* notes, bool smooth)
+        : tallies_(tallies), notes_(notes), smooths_(smooth) {
         use(store);
     }
 
@@ -97,6 +100,7 @@ class CompileSink final : public ModelSink {
         path_ = path;
         unit_ = 0;
         cls_ = model_class(path);
+        smooth_ = smooths_ ? find_smooth(path) : nullptr;
     }
 
     void unit(const ModelUnit& unit) override {
@@ -193,8 +197,9 @@ class CompileSink final : public ModelSink {
                                  (walk == ModelWalk::model ? "model" : "tree") + " at " + hex(e.console) + ", " +
                                  walk_name(walk);
         sl_ninja_model* model = nullptr;
-        const sl_result result = compile_console_model(
-            data.data(), data.size(), model_data_base + static_cast<uint32_t>(e.console), format, flags, &model);
+        const sl_result result =
+            compile_console_model(data.data(), data.size(), model_data_base + static_cast<uint32_t>(e.console), format,
+                                  flags, &model, smooth_);
         sl_ninja_model_counts counts{};
         counts.struct_size = sizeof counts;
         if (result != SL_OK || sl_ninja_model_get_counts(model, &counts) != SL_OK) {
@@ -259,6 +264,8 @@ class CompileSink final : public ModelSink {
     ModelStore* store_ = nullptr;
     std::vector<std::pair<std::string, ModelTally>>& tallies_;
     std::vector<ModelNote>* notes_;
+    const bool smooths_;                      // rounds off the files find_smooth names
+    const sl_ninja_smooth* smooth_ = nullptr; // the file's, or nullptr
     std::map<uint64_t, uint32_t> keys_;
     ModelTally* tally_ = nullptr;
     std::string path_;
@@ -272,8 +279,8 @@ class CompileSink final : public ModelSink {
 class EntrySink final : public ModelSink {
   public:
     EntrySink(sl_import_output* out, std::vector<std::pair<std::string, ModelTally>>& tallies,
-              std::vector<ModelNote>* notes)
-        : out_(out), compile_(store_, tallies, notes) {}
+              std::vector<ModelNote>* notes, bool smooth)
+        : out_(out), compile_(store_, tallies, notes, smooth) {}
 
     void source(const char* recipe, const char* path) override { compile_.source(recipe, path); }
 
@@ -326,6 +333,9 @@ constexpr const char* model_recipes[] = {
     "rel.njs_object",    "ninja.chunks", "bml.ninja",     "bml-packed.ninja", "bml-dolphin.ninja", "bml-sector.ninja",
     "rel.shape_samples", "afs.ninja",    "afs-prs.ninja", "rel.scene",        "rel.radar",         "gsl"};
 
+// The version of what the rounding off makes: raised when the kit would round the same model another way.
+constexpr uint32_t smooth_version = 2;
+
 void fnv(uint32_t& hash, uint32_t value) {
     for (int i = 0; i < 4; ++i) {
         hash ^= (value >> (8 * i)) & 0xFF;
@@ -340,7 +350,7 @@ bool compile_models(const Converter& converter, const char* path, const uint8_t*
                     std::string& error) {
     store.compile_version = sl_ninja_compile_version();
     store.pointer_size = sizeof(void*);
-    CompileSink sink(store, tallies, notes);
+    CompileSink sink(store, tallies, notes, false);
     sink.source(converter.recipe, path);
     const ModelSinkScope scope(&sink);
     Bytes host;
@@ -362,6 +372,29 @@ uint32_t model_entry_version(uint32_t version) {
     return hash;
 }
 
+uint32_t smooth_entry_version(uint32_t version, const char* path) {
+    uint32_t hash = model_entry_version(version);
+    const auto mix = [&](const char* name) {
+        const sl_ninja_smooth* smooth = find_smooth(name);
+        if (smooth == nullptr)
+            return;
+        uint32_t amount, angle;
+        std::memcpy(&amount, &smooth->cage_amount, sizeof amount);
+        std::memcpy(&angle, &smooth->sharp_angle, sizeof angle);
+        for (const uint32_t value : {smooth_version, smooth->steps, smooth->cage_passes, amount, smooth->max_joints,
+                                     angle, smooth->sharp_faces})
+            fnv(hash, value);
+        for (; *name != '\0'; ++name)
+            fnv(hash, static_cast<unsigned char>(*name));
+    };
+    mix(path);
+    const std::string prefix = std::string(path) + "/";
+    for (const ReleaseFile& member : release_members())
+        if (member.path.compare(0, prefix.size(), prefix) == 0)
+            mix(member.path.c_str());
+    return hash;
+}
+
 sl_result convert_with_models(void* user, const void* const* inputs, const size_t* sizes, sl_import_output* out) {
     const ModelEntries& entries = *static_cast<const ModelEntries*>(user);
     const Converter& converter = *entries.converter;
@@ -375,7 +408,7 @@ sl_result convert_with_models(void* user, const void* const* inputs, const size_
                                       " lays out models, which lays_out_models (importer/models.cpp) has to name");
         return r;
     }
-    EntrySink sink(out, *entries.tallies, entries.notes);
+    EntrySink sink(out, *entries.tallies, entries.notes, entries.smooth);
     sink.source(converter.recipe, entries.path);
     const ModelSinkScope scope(&sink);
     const sl_result r = converter.convert(entries.user, inputs, sizes, out);

@@ -86,6 +86,24 @@ only the first 30. They leave the rest out; they never write past their lists.
 `rtr\run.ps1 ... --rtr-packs-gift` is for playtests: a character with no pack used or held gets two Rico's Blessings, an
 Elly's Grace, and Sabers up to 30 items. Only for test characters.
 
+## Rounded models (2026-12-26)
+
+`importer/rtr_models.txt` names the model files to round off, and how. Only an import that asks for it does so:
+
+```powershell
+.\build\preburst-import.exe --smooth-models ..\rtr-pc-run\rtr-source ..\rtr-pc-run\rtr-smooth.pkg ..\rtr-pc-run\import-cache
+.\rtr\run.ps1 -Profile rtr -Package ..\rtr-pc-run\rtr-smooth.pkg
+```
+
+Now: the Booma's file, which also holds the Gobooma and the Gigobooma. The Ultimate ones are another file and are as they were.
+The work is in sonarlib's Ninja kit (`sl_ninja_compile_chunk_smooth`, our branch `rtr`), so the package holds the
+round models and the game only draws them. Triangles at a pointed corner (claws, toes, horns) stay exactly as they were.
+
+- `rtr_smooth_check` compares the rounding, without the claw rule, with the picture test's points: 0.0009 apart at most.
+  Its reference is made from the game's files by `rtr/tools/smooth_reference.py` and stays in `build/ref`.
+- Booma: 370 triangles before, 5,920 after. The same Forest 1 fight, three runs each: 490, 491 and 482 frames a second
+  before, 466, 486 and 488 after (headless, at three times the console's resolution, each frame's parts one after another).
+
 ## A console or Dolphin save cannot be loaded yet (2026-12-26)
 
 `sl-card import` copies the files, but the port reads and writes their numbers in the PC's byte order, and a GameCube save

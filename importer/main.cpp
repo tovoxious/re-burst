@@ -8,7 +8,7 @@
 namespace {
 
 const char usage[] =
-    "usage: preburst-import [--leave-out-unconverted] [--list] <source> <package> <cache>\n"
+    "usage: preburst-import [--leave-out-unconverted] [--smooth-models] [--list] <source> <package> <cache>\n"
     "       preburst-import --ledger\n"
     "\n"
     "Reads the disc of Phantasy Star Online Episode I & II Plus (GPOE8P, revision 2) and writes the package pre:burst\n"
@@ -17,6 +17,7 @@ const char usage[] =
     "\n"
     "  --leave-out-unconverted  leave out of the package each file whose converter is not written yet, instead of\n"
     "                           failing on it; every converter is written, so this leaves out nothing today\n"
+    "  --smooth-models          round off the models importer/rtr_models.txt names\n"
     "  --list                   print each file of the disc with the rule that decides it\n"
     "  --ledger                 print the disc's files and its archives' members counted by what the package holds\n"
     "                           of each, and each rule that leaves some out until a later step, with its reason;\n"
@@ -42,6 +43,8 @@ int main(int argc, char** argv) {
             return 0;
         } else if (!options_done && std::strcmp(arg, "--leave-out-unconverted") == 0) {
             options.leave_out_unconverted = true;
+        } else if (!options_done && std::strcmp(arg, "--smooth-models") == 0) {
+            options.smooth_models = true;
         } else if (!options_done && std::strcmp(arg, "--list") == 0) {
             options.list = true;
         } else if (!options_done && std::strcmp(arg, "--ledger") == 0) {

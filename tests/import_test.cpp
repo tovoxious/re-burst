@@ -1177,6 +1177,14 @@ void convert_with_models_entries(const fs::path& work) {
         convert_on_disc(work, "unlisted", {{"unit.rel", unit}}, {"unit.rel"}, report_units, unlisted.recipe, &unlisted);
     CHECK(got.result == SL_ERROR_INVALID_ARGUMENT && contains(got.error, "lays_out_models"));
     CHECK(model_entry_version(1) != 1 && model_entry_version(1) != model_entry_version(2));
+    // Rounded off, only the files that hold a model importer/rtr_models.txt names get another version.
+    const char* booma = "gsl_forest01.gsl/bm_ene_re8_b_beast.bml";
+    CHECK(find_smooth(booma) != nullptr && find_smooth(booma)->steps == 2);
+    CHECK(find_smooth("gsl_aforest01.gsl/bm_ene_re8_b_beast_a.bml") == nullptr);
+    CHECK(smooth_entry_version(1, booma) != model_entry_version(1));
+    CHECK(smooth_entry_version(1, "gsl_forest01.gsl") != model_entry_version(1));
+    CHECK(smooth_entry_version(1, "gsl_forest01.gsl") != smooth_entry_version(1, "gsl_forest02.gsl"));
+    CHECK(smooth_entry_version(1, "gsl_aforest01.gsl") == model_entry_version(1));
 }
 
 // The table converters, through sonar::import on a disc built here, and their refusals.

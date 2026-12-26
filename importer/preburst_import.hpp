@@ -123,6 +123,13 @@ const ReleaseFile* find_release_member(const char* path);
 const std::vector<ReleaseFile>& rtr_files();
 // Whether path is one of them and sha1 is Return to Ragol's.
 bool is_rtr_file(const std::string& path, const char* sha1);
+// A model file that --smooth-models rounds off, by its name, and how, as importer/rtr_models.txt lists them.
+struct SmoothRule {
+    std::string name;
+    sl_ninja_smooth smooth;
+};
+// How the file at a disc path, or a member at its archive's path, is rounded off, or nullptr.
+const sl_ninja_smooth* find_smooth(const char* path);
 
 // ---- Byte buffers and PRS (cipher.cpp) ----
 
@@ -517,7 +524,7 @@ inline constexpr uint32_t model_data_base = 0x80800000u;
 // model_data_base, compiled by the kit's chunk or Ginja compile with flags, into *out (sl_ninja_compile_chunk,
 // sl_ninja_compile_ginja).
 sl_result compile_console_model(const uint8_t* data, size_t size, uint32_t address, ModelFormat format, uint32_t flags,
-                                sl_ninja_model** out);
+                                sl_ninja_model** out, const sl_ninja_smooth* smooth = nullptr);
 
 // The models of one converted file: converter's work run on its console bytes with a sink that compiles each unit
 // it reports, from the console's bytes relocated as the game's loader relocates them, and adds them to store. Every
@@ -535,6 +542,9 @@ bool lays_out_models(const Converter& converter);
 // A model converter's entry's version: version, the converter's (or gsl_version's), with the store's and the Ninja
 // kit's compile version, so the cache's key changes with what the models' entries hold.
 uint32_t model_entry_version(uint32_t version);
+// The same where the import rounds models off: another version for the file at path, a disc path, when find_smooth
+// names it or, of an archive, one of its members, and model_entry_version(version) for every other.
+uint32_t smooth_entry_version(uint32_t version, const char* path);
 
 // An entry's user whose convert is convert_with_models: the converter's convert and its user, and where the models it
 // compiles are tallied (by recipe, as compile_models tallies them) and named.
@@ -544,6 +554,7 @@ struct ModelEntries {
     const char* path; // the file's disc path, which a GSL's members' paths begin with
     std::vector<std::pair<std::string, ModelTally>>* tallies;
     std::vector<ModelNote>* notes; // may be nullptr
+    bool smooth = false;           // rounds off the models find_smooth names
 };
 // The converter's convert, with each unit its work reports compiled as compile_models compiles it, into a store of
 // that unit alone, and written beside the entry at model_entry_path by sl_import_write_entry: the cache keeps the
@@ -832,6 +843,8 @@ struct Options {
     const char* cache = nullptr;
     // Leaves out of the package each file whose converter is not written yet, instead of failing on it.
     bool leave_out_unconverted = false;
+    // Rounds off the models importer/rtr_models.txt names.
+    bool smooth_models = false;
     // Prints each file with its row.
     bool list = false;
     FILE* log = stderr;

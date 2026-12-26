@@ -270,12 +270,14 @@ class Import {
             version = gsl_version(file.path.c_str());
         }
         if (lays_out_models(*converter))
-            version = model_entry_version(version);
+            version =
+                o_.smooth_models ? smooth_entry_version(version, file.path.c_str()) : model_entry_version(version);
         std::vector<sl_import_input> inputs;
         for (const std::string& path : paths)
             inputs.push_back(sl_import_input{path.c_str(), 0, 0});
         const std::string path = package_path(file.path);
-        ModelEntries models{converter, &context, file.path.c_str(), &result_.models, &result_.model_notes};
+        ModelEntries models{converter,       &context, file.path.c_str(), &result_.models, &result_.model_notes,
+                            o_.smooth_models};
         const sl_import_entry entry{
             path.c_str(),        inputs.data(), static_cast<uint32_t>(inputs.size()), converter->recipe, version,
             convert_with_models, &models};

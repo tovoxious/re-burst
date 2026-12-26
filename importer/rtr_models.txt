@@ -1,0 +1,5 @@
+# Return to Ragol's rounded models: the model files whose chunk models preburst-import --smooth-models rounds off
+# (sl_ninja_compile_chunk_smooth). Each line is a file's name, on the disc or in an archive, and its steps, cage passes,
+# cage amount, most joints of one vertex, the angle under which a corner stays sharp (240 finds the claws and the
+# horns), and 1 where the triangles at such a corner stay as they are.
+bm_ene_re8_b_beast.bml 2 4 0.7 12 240 1

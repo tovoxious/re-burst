@@ -8,12 +8,14 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <sstream>
 
 namespace preburst_import {
 
 extern const char release_text[];
 extern const char members_text[];
 extern const char rtr_text[];
+extern const char rtr_models_text[];
 
 namespace {
 
@@ -90,6 +92,35 @@ const ReleaseFile* find_release_member(const char* path) { return find(release_m
 const std::vector<ReleaseFile>& rtr_files() {
     static const std::vector<ReleaseFile> files = parse(rtr_text, "rtr_files.txt");
     return files;
+}
+
+const sl_ninja_smooth* find_smooth(const char* path) {
+    static const std::vector<SmoothRule> rules = [] {
+        std::vector<SmoothRule> read;
+        std::istringstream lines(rtr_models_text);
+        for (std::string line; std::getline(lines, line);) {
+            if (line.empty() || line[0] == '#')
+                continue;
+            SmoothRule rule{};
+            rule.smooth.struct_size = sizeof rule.smooth;
+            std::istringstream words(line);
+            std::string extra;
+            if (!(words >> rule.name >> rule.smooth.steps >> rule.smooth.cage_passes >> rule.smooth.cage_amount >>
+                  rule.smooth.max_joints >> rule.smooth.sharp_angle >> rule.smooth.sharp_faces) ||
+                words >> extra) {
+                std::fprintf(stderr, "preburst-import: importer/rtr_models.txt: not a name and six settings: %s\n",
+                             line.c_str());
+                std::abort();
+            }
+            read.push_back(std::move(rule));
+        }
+        return read;
+    }();
+    const char* slash = std::strrchr(path, '/');
+    for (const SmoothRule& rule : rules)
+        if (rule.name == (slash != nullptr ? slash + 1 : path))
+            return &rule.smooth;
+    return nullptr;
 }
 
 bool is_rtr_file(const std::string& path, const char* sha1) {
