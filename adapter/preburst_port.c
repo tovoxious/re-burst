@@ -391,7 +391,7 @@ static atomic_int game_thread_known; // once game_main has set it
 
 static int usage_error(void) {
     fputs("usage: preburst_port --package <file> [--headless (--ticks <n> | --replay <recording> [--ticks <n>])\n"
-          "                                  [--input-script <script>] [--rtr-report <file>]\n"
+          "                                  [--input-script <script>] [--rtr-report <file>] [--rtr-packs-check]\n"
           "                                  [--start-floor <episode>:<floor> [--rooms | --fights\n"
           "                                     [--fights-level <level>] [--fights-limit <updates>]\n"
           "                                     [--fights-exit]]]\n"
@@ -1730,6 +1730,8 @@ int main(int argc, char** argv) {
                 return usage_error();
         } else if (strcmp(argv[i], "--rtr-report") == 0 && i + 1 < argc) {
             preburst_rtr_report_start(argv[++i]);
+        } else if (strcmp(argv[i], "--rtr-packs-check") == 0) {
+            preburst_rtr_packs_check_start();
         } else if (strcmp(argv[i], "--rooms") == 0) {
             rooms_pass = 1;
         } else if (strcmp(argv[i], "--fights") == 0) {

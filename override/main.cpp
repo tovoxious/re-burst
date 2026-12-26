@@ -22,6 +22,7 @@ void main(void) {
             actor_frame_tick++;
             preburst_floor_poll();
             preburst_rtr_report_poll();
+            preburst_rtr_packs_check_poll();
         }
         fn = main_phase_table[main_phase_state.cur].exit;
         if (fn != NULL) {

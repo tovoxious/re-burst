@@ -276,7 +276,7 @@ add_library(preburst_players OBJECT seam/player.cpp seam/floor.cpp seam/texlist.
             seam/draw_state.cpp seam/scene_lights.cpp seam/model_check.cpp seam/online_lobby.cpp
             seam/online_scenes.cpp seam/online_split.cpp seam/online_ui.cpp seam/coop_seat.cpp seam/card_ui.cpp
             seam/keyboard.cpp seam/chat_bar.cpp seam/camera_mouse.cpp seam/movie.cpp
-            seam/rtr_report.cpp)
+            seam/rtr_report.cpp seam/rtr_packs.cpp seam/rtr_packs_check.cpp)
 preburst_port_includes(preburst_players)
 # The game's headers declare its main, which these units take under the game's units' name for it (above).
 target_compile_definitions(preburst_players PRIVATE main=preburst_game_main)
@@ -1087,7 +1087,7 @@ add_executable(preburst_game_test tests/game_main.cpp tests/game_byte_order.cpp 
                tests/game_strip.cpp
                tests/disc_image.cpp tests/game_lights.cpp tests/game_light_sdk.c tests/game_fog_sdk.c
                tests/game_frame.cpp tests/game_frame_sdk.c tests/game_texture_sdk.c tests/game_project_sdk.c
-               tests/game_distance.cpp tests/game_online.cpp)
+               tests/game_distance.cpp tests/game_online.cpp tests/game_rtr_packs.cpp)
 # The oracles compile with the SDK's own GXVert.h, whose write-gather pipe each renames to its own, ahead of the port's
 # (include/dolphin/gx/GXVert.h, which has none); GXTransform.c's three matrix writers include the console's
 # paired-single assembly (orig_asm), which the projection's oracle never runs: the build gives them empty files.
@@ -1115,6 +1115,7 @@ add_test(NAME preburst_heap COMMAND preburst_game_test heap)
 add_test(NAME preburst_card_serial COMMAND preburst_game_test card_serial)
 add_test(NAME preburst_card_character_import COMMAND preburst_game_test card_character_import)
 add_test(NAME preburst_item_registry COMMAND preburst_game_test item_registry)
+add_test(NAME preburst_rtr_packs COMMAND preburst_game_test rtr_packs)
 add_test(NAME preburst_adx COMMAND preburst_game_test adx)
 add_test(NAME preburst_adx_disc COMMAND preburst_game_test adx_disc "${CMAKE_CURRENT_SOURCE_DIR}/decomp/orig/GPOE8P")
 set_tests_properties(preburst_adx PROPERTIES TIMEOUT 60)

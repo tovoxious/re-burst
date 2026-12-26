@@ -69,3 +69,29 @@ Result: 0 differences over every item name, every weapon's ATP, all 96 Episode 1
 every Episode 1 enemy rare drop in 4 difficulties and 10 section IDs. The original disc's package gives 4,336. Not
 compared: Episode 2 enemies and drops, box drops, common drops, quests. The original disc still imports byte for byte
 the same as before these changes. Tests without a disc: 95 passed and the same one failure as before.
+
+## The item packs (2026-12-26)
+
+Rico's Blessing, Elly's Grace and Soul of Heathcliff work, with the console release's rules (`seam/rtr_packs.h`): 35, 40
+and 45 items, once each, in order, only in the offline game for one player. The same story flags as on the console say
+which were used, so a save means the same in both.
+
+- `ctest --test-dir build -R preburst_rtr_packs`: the rules.
+- `preburst_port.exe --package ..\rtr-pc-run\rtr.pkg --headless --input-script tests\episode1_input.txt --start-floor 1:0 --rtr-packs-check --ticks 5200`:
+  a new character uses all three in and out of order and fills the pack to 35 and 45. Expected: `0 failures`.
+
+Not in yet, so only for test characters: items past the 30th are not saved, and the shop, bank, mag and equip menus show
+only the first 30. They leave the rest out; they never write past their lists.
+
+## A Dolphin save
+
+PSO ties a save to its memory card's serial number. `sl-card import` from a card image keeps the serial, but from loose
+`.gci` files it makes a card with a new one, and the game does not take the save as its own. For loose files:
+
+```powershell
+cmake --build --preset default --target sl-card
+sl-card --user-dir <profile> import card-a <gci folder>
+sl-card --user-dir <profile> export card-a card.raw
+python rtr\tools\card_serial.py <PSO_SYSTEM .gci> card.raw card-serial.raw
+sl-card --user-dir <profile> import card-a card-serial.raw --replace
+```

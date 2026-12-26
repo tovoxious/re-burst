@@ -1288,6 +1288,58 @@
       "unit": "psov3/pso/item/TItemData"
     },
     {
+      "address": ".text:0x801D53E8",
+      "begin": 6170,
+      "blob": "46e52eab32ff4776151769a550acfcd72d57b64c",
+      "end": 6726,
+      "file": "override/TItemList_collect_alive_owners.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/player/TPlyItem.cpp",
+      "symbol": "collect_alive_owners__9TItemListFv",
+      "text_sha256": "8a0bb97830c34dce167faeff5dcfa5505674d65e3c4d6a78fc580113b0f672ac",
+      "unit": "psov3/pso/player/TPlyItem"
+    },
+    {
+      "address": ".text:0x801D535C",
+      "begin": 6728,
+      "blob": "46e52eab32ff4776151769a550acfcd72d57b64c",
+      "end": 7235,
+      "file": "override/TItemList_collect_item_owners_recursive.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/player/TPlyItem.cpp",
+      "symbol": "collect_item_owners_recursive__9TItemListFv",
+      "text_sha256": "fa62b6463877cde4ead5a0d09be920eb66b040ffb02b8580b4f95e22929905cf",
+      "unit": "psov3/pso/player/TPlyItem"
+    },
+    {
+      "address": ".text:0x801D51A0",
+      "begin": 8349,
+      "blob": "46e52eab32ff4776151769a550acfcd72d57b64c",
+      "end": 8760,
+      "file": "override/TItemList_collect_owner_fields_recursive.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/player/TPlyItem.cpp",
+      "symbol": "collect_owner_fields_recursive__9TItemListFv",
+      "text_sha256": "e4591f51a4ed50c3a5e69688bcca41865039e51c5f61d4df3604e56e02b769fe",
+      "unit": "psov3/pso/player/TPlyItem"
+    },
+    {
+      "address": ".text:0x801D5220",
+      "begin": 7871,
+      "blob": "46e52eab32ff4776151769a550acfcd72d57b64c",
+      "end": 8347,
+      "file": "override/TItemList_count_owned_items.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/player/TPlyItem.cpp",
+      "symbol": "count_owned_items__9TItemListFv",
+      "text_sha256": "11987f882aad7bad7b04e316f6737033d2de01b83e7f21a872a1fd670e66aba1",
+      "unit": "psov3/pso/player/TPlyItem"
+    },
+    {
       "address": ".text:0x8010F5A0",
       "begin": 14754,
       "blob": "40d1f53c7266450d4a96967c6b972ac3615ad791",
@@ -1299,6 +1351,19 @@
       "symbol": "alloc_all_models__9TItemLoadFv",
       "text_sha256": "190d8116b2ecac8e5eec167b4be3abcf037b02c3fdc15ca69fa2b294660e1fc5",
       "unit": "psov3/pso/item/TItemLoad"
+    },
+    {
+      "address": ".text:0x8011626C",
+      "begin": 2870,
+      "blob": "720d47dda6ac9dea0d35ccc3f9432827b8b3dec3",
+      "end": 3284,
+      "file": "override/TItemObject_use.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/item/TItemObject.cpp",
+      "symbol": "use__11TItemObjectFv",
+      "text_sha256": "e24d08fe87705deda40ed32b09a35c947e3e595e5ecab9cffde7b4a5c92aeb69",
+      "unit": "psov3/pso/item/TItemObject"
     },
     {
       "address": ".text:0x8011A684",
@@ -1912,6 +1977,19 @@
       "unit": "psov3/pso/object/warp/TObjAreaWarpEndingJung"
     },
     {
+      "address": ".text:0x8006EC20",
+      "begin": 3111,
+      "blob": "68bb8fc0cf993ce3487dc9a2e0d401f0f287d6bc",
+      "end": 3953,
+      "file": "override/TObjBagWarnWin_should_show_warning.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/ui/window/TObjBagWarnWin.cpp",
+      "symbol": "should_show_warning__14TObjBagWarnWinFv",
+      "text_sha256": "67d6bb39009787243056baf3cf220a6e4f91ac0a52e0cea88320b94e1e8619be",
+      "unit": "psov3/pso/ui/window/TObjBagWarnWin"
+    },
+    {
       "address": ".text:0x801A212C",
       "begin": 3883,
       "blob": "e248df946bf3bcc2606f53d992527200255eb528",
@@ -2380,6 +2458,32 @@
       "unit": "psov3/SceneFog"
     },
     {
+      "address": ".text:0x801B91F0",
+      "begin": 70230,
+      "blob": "c1d460634ab4f5184bc8a9a815de01a6e75d4d52",
+      "end": 71048,
+      "file": "override/TObjPlayer_can_inventory_accept_item.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/player/TObjPlayer.cpp",
+      "symbol": "can_inventory_accept_item__10TObjPlayerFP9TItemData",
+      "text_sha256": "fbd2421ce95cb1a4464f84d02ed173e655232e69a0041d5a89e1b2b41c364819",
+      "unit": "psov3/pso/player/TObjPlayer"
+    },
+    {
+      "address": ".text:0x801B90C0",
+      "begin": 71219,
+      "blob": "c1d460634ab4f5184bc8a9a815de01a6e75d4d52",
+      "end": 72007,
+      "file": "override/TObjPlayer_can_pickup_item.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/player/TObjPlayer.cpp",
+      "symbol": "can_pickup_item__10TObjPlayerFP9TItemData",
+      "text_sha256": "55a8ac6f7491d25b115b465b6bb2773db0f9ab154af83e6e9bf8aca263333b9f",
+      "unit": "psov3/pso/player/TObjPlayer"
+    },
+    {
       "address": ".text:0x803E44D4",
       "begin": 26194,
       "blob": "3dc9ae1be84d627d0ae380ddc18d33afb7f51615",
@@ -2599,6 +2703,19 @@
       "symbol": "render__16TPlayerFootStampFv",
       "text_sha256": "b623545e8fa7f8b0e36efa87f395f6af1d331233517bca26a8c7e241fe843f45",
       "unit": "psov3/pso/player/TPlayerFootStamp"
+    },
+    {
+      "address": ".text:0x801D4368",
+      "begin": 18239,
+      "blob": "46e52eab32ff4776151769a550acfcd72d57b64c",
+      "end": 20662,
+      "file": "override/TPlyItem_sort_items.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/player/TPlyItem.cpp",
+      "symbol": "sort_items__8TPlyItemFv",
+      "text_sha256": "68127486907a9223adc4c636355bc1585c9f036d3894457152ea5f9138e398be",
+      "unit": "psov3/pso/player/TPlyItem"
     },
     {
       "address": ".text:0x801E0A9C",
@@ -3433,6 +3550,45 @@
       "unit": "psov3/pso/ui/window/TWindowReturnCity"
     },
     {
+      "address": ".text:0x8027AEDC",
+      "begin": 557,
+      "blob": "2c7200d227d1d52f2a4322d34bd51ef2479941fe",
+      "end": 876,
+      "file": "override/TWindowSubItemList_TWindowSubItemList.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/ui/window/TWindowSubItemList.cpp",
+      "symbol": "__ct__18TWindowSubItemListFPC10NJS_POINT2l",
+      "text_sha256": "7d55dc08bd7525359bba2dbbf03f8300fb6467167a57e6b4b3054844721ad878",
+      "unit": "psov3/pso/ui/window/TWindowSubItemList"
+    },
+    {
+      "address": ".text:0x8027ABFC",
+      "begin": 2424,
+      "blob": "a61480fd620f8a02f0c842d47eb3dbd1ef524b0e",
+      "end": 3245,
+      "file": "override/TWindowSubItemList_build_item_list.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/ui/window/TWindowSubItem.cpp",
+      "symbol": "build_item_list__18TWindowSubItemListFv",
+      "text_sha256": "071ec529fad755d2be8b3f19e37c0d3310fe3e04ca08bc8d1776eeccb9732f06",
+      "unit": "psov3/pso/ui/window/TWindowSubItem"
+    },
+    {
+      "address": ".text:0x8027ADBC",
+      "begin": 1002,
+      "blob": "2c7200d227d1d52f2a4322d34bd51ef2479941fe",
+      "end": 1500,
+      "file": "override/TWindowSubItemList_render.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/ui/window/TWindowSubItemList.cpp",
+      "symbol": "render__18TWindowSubItemListFv",
+      "text_sha256": "c74595cdf7c244d62391073559a4269c555643f20a278d5c211a0afeff4407a4",
+      "unit": "psov3/pso/ui/window/TWindowSubItemList"
+    },
+    {
       "address": ".text:0x8027B62C",
       "begin": 12019,
       "blob": "656ce7493bbe5e373d8afe965f72ed799e923870",
@@ -4068,6 +4224,19 @@
       "symbol": "cos_table_lookup",
       "text_sha256": "fffe16344622833b1b857def3a234ac8eec7b5f4f3e40fc13601d188796ac438",
       "unit": "psov3/SinCosTable"
+    },
+    {
+      "address": ".text:0x8027AD5C",
+      "begin": 1502,
+      "blob": "2c7200d227d1d52f2a4322d34bd51ef2479941fe",
+      "end": 1715,
+      "file": "override/create_sub_item_list_window.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/ui/window/TWindowSubItemList.cpp",
+      "symbol": "create_sub_item_list_window__FPC10NJS_POINT2PC10NJS_POINT2l",
+      "text_sha256": "8d13ba122cb5c575a284d75bcf34adb2a6b1a15fc5459bdaf8de4838d2d874a7",
+      "unit": "psov3/pso/ui/window/TWindowSubItemList"
     },
     {
       "address": ".text:0x803C512C",
@@ -7305,6 +7474,19 @@
       "symbol": "translate_current_matrix_ps",
       "text_sha256": "a9de746de7a905aef3bbbb97c39b74a081bf7e7bc3b17148fe5155d4fa08aa61",
       "unit": "psov3/GinjaDrawUtil"
+    },
+    {
+      "address": ".text:0x801B7F4C",
+      "begin": 86041,
+      "blob": "c1d460634ab4f5184bc8a9a815de01a6e75d4d52",
+      "end": 86746,
+      "file": "override/try_send_6x27_use_item.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/player/TObjPlayer.cpp",
+      "symbol": "try_send_6x27_use_item__FP10TObjPlayerl",
+      "text_sha256": "fc8e97dfb6ef4a880fb9152b27a51dbe0edb45e0321dba17d7c252cc7cd15079",
+      "unit": "psov3/pso/player/TObjPlayer"
     },
     {
       "address": ".text:0x801A5F1C",

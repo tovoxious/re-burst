@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The item packs in the running game (adapter/preburst_port.c, --rtr-packs-check): once Pioneer 2 stands, a new
+// character is given items the way the game gives them, uses the packs in and out of order, and fills each capacity.
+// Each check is a line "preburst_rtr_check: ok|FAILED <what>", then "preburst_rtr_check: <n> failures". It changes the
+// character, so it is only for a run without a save. Nothing runs when it was not asked for.
+#include "preburst_seam.h"
+#include "rtr_packs.h"
+
+#include "pso/item/TItem.h"
+#include "pso/item/TItemData.h"
+#include "pso/item/TItemIdCounters.h"
+#include "pso/map/FloorArea.h"
+#include "pso/map/FloorTransition.h"
+#include "pso/network/client_id.h"
+#include "pso/player/PlayerCommands.h"
+#include "pso/player/PlayerSlots.h"
+#include "pso/player/TObjPlayer.h"
+#include "pso/player/TPlyInventory.h"
+#include "pso/player/TPlyItem.h"
+#include "pso/system/MainPhaseState.h"
+#include "pso/ui/keyboard/SystemBootInit.h"
+#include "pso/ui/window/TWindowSubItemList.h"
+#include "pso/ui/window/WindowLayout.h"
+#include "pso/ui/window/WindowLayoutEntries.h"
+
+#include <cstdio>
+#include <cstring>
+
+namespace {
+
+constexpr s32 offline_game_phase = 14;
+constexpr int first_step = 300; // updates after Pioneer 2 stands
+constexpr int step_length = 30; // for a used item to go
+
+bool asked;
+int stood;
+int failures;
+
+void check(bool ok, const char* what) {
+    failures += !ok;
+    std::printf("preburst_rtr_check: %s %s\n", ok ? "ok" : "FAILED", what);
+}
+
+int held(TObjPlayer* player) { return player->inventory_objects->item_count; }
+
+void give(TObjPlayer* player, u8 type, u8 group, u8 index) {
+    TItemData data;
+    std::memset(&data, 0, sizeof data);
+    data.data1.data_u8[0] = type;
+    data.data1.data_u8[1] = group;
+    data.data1.data_u8[2] = index;
+    data.id = advance_item_id_counter(static_cast<u16>(player->get_entity_id()));
+    give_item_to_client(static_cast<u16>(local_client_id), &data);
+}
+
+// Sabers until the pack is full, then one more, which must not fit.
+void fill(TObjPlayer* player, int capacity, const char* what) {
+    for (int i = 0; i < rtr_most_items + 1 && held(player) < capacity; ++i)
+        give(player, 0, 1, 0);
+    const bool full = held(player) == capacity;
+    give(player, 0, 1, 0);
+    check(full && held(player) == capacity, what);
+}
+
+s32 find_pack(TObjPlayer* player, int pack) {
+    s32 ids[rtr_most_items];
+    rtr_list_room = rtr_most_items;
+    const int count = player->inventory_objects->run_and_get_result(ids);
+    rtr_list_room = rtr_console_items;
+    for (int i = 0; i < count; ++i)
+        if (rtr_pack_item(find_item_by_id(ids[i])) == pack)
+            return ids[i];
+    return -1;
+}
+
+bool use(TObjPlayer* player, int pack) {
+    const s32 id = find_pack(player, pack);
+    return id != -1 && try_send_6x27_use_item(player, id) != 0;
+}
+
+// The save's copy and a list of the game's size: 30 written, and nothing past them.
+void check_lists(TObjPlayer* player) {
+    TPlyInventoryItem saved[rtr_console_items + 2];
+    TPlyInventoryItem saved_before[2];
+    s32 ids[rtr_console_items + 2];
+    s32 ids_before[2];
+    std::memset(saved, 0x5A, sizeof saved);
+    std::memset(saved_before, 0x5A, sizeof saved_before);
+    std::memset(ids, 0x5A, sizeof ids);
+    std::memset(ids_before, 0x5A, sizeof ids_before);
+    const int exported = player->inventory_objects->run_state_query(saved);
+    const int listed = player->inventory_objects->run_and_get_result(ids);
+    const bool untouched = std::memcmp(&saved[rtr_console_items], saved_before, sizeof saved_before) == 0 &&
+                           std::memcmp(&ids[rtr_console_items], ids_before, sizeof ids_before) == 0;
+    check(exported == rtr_console_items && listed == rtr_console_items && untouched,
+          "a save and the game's own lists take 30 items and write nothing past them");
+}
+
+void check_window(int items, const char* what) {
+    const NJS_POINT2 size = {308.0f, 184.0f};
+    TWindowSubItemList* const window =
+        create_sub_item_list_window(get_window_layout_position(3), &size, local_client_id);
+    window->refresh();
+    // The items, the battle items the game always lists and the meseta.
+    check(window->item_count == items && window->entry_count > items && window->entry_count <= items + 6, what);
+    window->queue_destruction();
+}
+
+void step(TObjPlayer* player, int number) {
+    switch (number) {
+    case 0:
+        give(player, 3, 0x11, 4);
+        give(player, 3, 0x11, 3);
+        give(player, 3, 0x11, 3);
+        fill(player, 30, "the pack holds 30 before any is used");
+        check(!use(player, 2), "Elly's Grace is refused before Rico's Blessing");
+        check(use(player, 1), "Rico's Blessing is taken");
+        break;
+    case 1:
+        check(rtr_pack_tier() == 1 && rtr_pack_capacity() == 35 && held(player) == 29,
+              "Rico's Blessing is used up and the pack holds 35");
+        check(!use(player, 1), "a second Rico's Blessing is refused");
+        break;
+    case 2:
+        check(rtr_pack_tier() == 1 && held(player) == 29, "the refused one is still there");
+        fill(player, 35, "the pack fills to 35 and a 36th item is refused");
+        check(player->inventory_objects->sort_items() == 1 && held(player) == 35, "35 items sort");
+        check_lists(player);
+        check_window(35, "the Item List window lists all 35");
+        check(use(player, 2), "Elly's Grace is taken after Rico's Blessing");
+        break;
+    case 3:
+        check(rtr_pack_tier() == 2 && rtr_pack_capacity() == 40 && held(player) == 34,
+              "Elly's Grace is used up and the pack holds 40");
+        give(player, 3, 0x11, 5);
+        check(use(player, 3), "Soul of Heathcliff is taken after Elly's Grace");
+        break;
+    case 4:
+        check(rtr_pack_tier() == 3 && rtr_pack_capacity() == 45 && held(player) == 34,
+              "Soul of Heathcliff is used up and the pack holds 45");
+        fill(player, 45, "the pack fills to 45 and a 46th item is refused");
+        check(player->inventory_objects->sort_items() == 1, "45 items sort");
+        check_lists(player);
+        check_window(45, "the Item List window lists all 45");
+        break;
+    default:
+        std::printf("preburst_rtr_check: %d failures\n", failures);
+        asked = false;
+        break;
+    }
+    std::fflush(stdout);
+}
+
+} // namespace
+
+extern "C" void preburst_rtr_packs_check_start(void) { asked = true; }
+
+extern "C" void preburst_rtr_packs_check_poll(void) {
+    if (!asked || main_phase_state.cur != offline_game_phase || get_current_floor() != 0 ||
+        is_area_change_pending() != 0)
+        return;
+    TObjPlayer* const player = get_player_by_client_id(local_client_id);
+    if (player == NULL)
+        return;
+    const int since = ++stood - first_step;
+    if (since >= 0 && since % step_length == 0)
+        step(player, since / step_length);
+}

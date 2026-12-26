@@ -56,7 +56,8 @@ void report_items(std::FILE* out) {
     }
     for (int group = 1; group <= 2; ++group) {
         for (int i = 0; i < item_pmt_tbl->armors[group - 1].count; ++i)
-            name_line(out, "armor", 0x010000u | static_cast<unsigned>(group << 8 | i), 6, get_armor_pmt_record(group, i));
+            name_line(out, "armor", 0x010000u | static_cast<unsigned>(group << 8 | i), 6,
+                      get_armor_pmt_record(group, i));
     }
     for (int i = 0; i < item_pmt_tbl->units->count; ++i)
         name_line(out, "unit", 0x010300u | static_cast<unsigned>(i), 6, get_pmt_record_by_index(i));
