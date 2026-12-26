@@ -123,13 +123,27 @@ const ReleaseFile* find_release_member(const char* path);
 const std::vector<ReleaseFile>& rtr_files();
 // Whether path is one of them and sha1 is Return to Ragol's.
 bool is_rtr_file(const std::string& path, const char* sha1);
-// A model file that --smooth-models rounds off, by its name, and how, as importer/rtr_models.txt lists them.
+// A model file that --smooth-models rounds off, by its name, and how, as importer/rtr_models.txt lists them, with the
+// crisp edges and the pieces importer/rtr_shapes.txt gives it: smooth's pointers are to the lists here.
 struct SmoothRule {
+    struct Shape {
+        std::vector<float> positions, normals, texcoords;
+        std::vector<uint32_t> indices;
+    };
     std::string name;
+    uint64_t unit; // its unit's hash (StoredUnit's), or 0: every copy of the unit is rounded off alike
     sl_ninja_smooth smooth;
+    std::vector<uint32_t> crisp_edges;
+    std::vector<sl_ninja_smooth_piece> pieces;
+    std::vector<sl_ninja_smooth_move> moves;
+    std::vector<Shape> shapes; // one a piece, empty for a kept one
 };
 // How the file at a disc path, or a member at its archive's path, is rounded off, or nullptr.
 const sl_ninja_smooth* find_smooth(const char* path);
+// How the unit of a hash is rounded off in whichever file holds it, or nullptr; and, where importer/rtr_models.txt says
+// the file at a disc path holds copies of such units, the names of the rules that have one.
+const sl_ninja_smooth* find_smooth_unit(uint64_t unit);
+std::vector<const char*> smooth_copies(const char* path);
 
 // ---- Byte buffers and PRS (cipher.cpp) ----
 

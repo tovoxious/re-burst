@@ -1,5 +1,14 @@
 # Return to Ragol's rounded models: the model files whose chunk models preburst-import --smooth-models rounds off
 # (sl_ninja_compile_chunk_smooth). Each line is a file's name, on the disc or in an archive, and its steps, cage passes,
 # cage amount, most joints of one vertex, the angle under which a corner stays sharp (240 finds the claws and the
-# horns), and 1 where the triangles at such a corner stay as they are.
-bm_ene_re8_b_beast.bml 2 4 0.7 12 240 1
+# horns), 1 where the triangles at such a corner stay as they are,
+# and 1 where the texture coordinates are rounded off too. rtr_shapes.txt adds crisp edges and the hero's hands.
+# A last word is the hash of the file's unit: every copy of it, in the files the copies lines name, is rounded alike.
+bm_ene_re8_b_beast.bml 2 4 0.7 12 240 1 0
+# tovox's hero: the body with its boots and gloves, the head, the hair and the beret.
+plLbdy00.nj 2 9 0.85 12 0 0 1 8a7b5d089e62c482
+plLhed00.nj 2 9 0.85 12 0 0 1 e944beaf9e2299d9
+plLhai01.nj 2 9 0.85 12 0 0 1 d7801f3663f72228
+plLcap01.nj 2 9 0.85 12 0 0 1 0708e796cc0952ac
+copies plLnj.bml
+copies plZsmpnj.afs

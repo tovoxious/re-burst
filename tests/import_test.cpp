@@ -1182,6 +1182,21 @@ void convert_with_models_entries(const fs::path& work) {
     CHECK(find_smooth(booma) != nullptr && find_smooth(booma)->steps == 2);
     CHECK(find_smooth("gsl_aforest01.gsl/bm_ene_re8_b_beast_a.bml") == nullptr);
     CHECK(smooth_entry_version(1, booma) != model_entry_version(1));
+    // The hero's body, on the disc and in its archive, with the shapes importer/rtr_shapes.txt gives it.
+    const sl_ninja_smooth* hero = find_smooth("plLbdy00.nj");
+    REQUIRE(hero != nullptr);
+    CHECK(find_smooth("plLbdy01.nj") == nullptr && find_smooth_unit(0) == nullptr);
+    CHECK(smooth_copies("plLnj.bml").size() == 4 && smooth_copies("plZsmpnj.afs").size() == 4 &&
+          smooth_copies("plKnj.bml").empty());
+    CHECK(hero->smooth_texcoords == 1 && hero->crisp_edge_count > 50 && hero->piece_count == 3);
+    CHECK(hero->pieces[0].positions == nullptr && hero->pieces[0].scale > 1.1f);
+    for (uint32_t i = 1; i < 3; ++i)
+        CHECK(hero->pieces[i].vertex_count > 1000 && hero->pieces[i].index_count > 3000);
+    CHECK(find_smooth("plLhai01.nj") != nullptr && find_smooth("plLhai01.nj")->move_count == 14);
+    CHECK(find_smooth("plLhed00.nj") != nullptr && find_smooth("plLhed00.nj")->move_count == 6);
+    CHECK(find_smooth("plLcap01.nj") != nullptr && find_smooth("plLcap01.nj")->crisp_edge_count == 6);
+    CHECK(find_smooth(booma)->crisp_edge_count == 0 && find_smooth(booma)->smooth_texcoords == 0);
+    CHECK(smooth_entry_version(1, "plLnj.bml") != model_entry_version(1));
     CHECK(smooth_entry_version(1, "gsl_forest01.gsl") != model_entry_version(1));
     CHECK(smooth_entry_version(1, "gsl_forest01.gsl") != smooth_entry_version(1, "gsl_forest02.gsl"));
     CHECK(smooth_entry_version(1, "gsl_aforest01.gsl") == model_entry_version(1));

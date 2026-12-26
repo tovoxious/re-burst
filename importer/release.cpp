@@ -5,6 +5,7 @@
 // comment. A member's path is its archive's, a '/', and the name the archive's header gives it.
 #include "preburst_import.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -16,6 +17,7 @@ extern const char release_text[];
 extern const char members_text[];
 extern const char rtr_text[];
 extern const char rtr_models_text[];
+extern const char rtr_shapes_text[];
 
 namespace {
 
@@ -94,9 +96,112 @@ const std::vector<ReleaseFile>& rtr_files() {
     return files;
 }
 
-const sl_ninja_smooth* find_smooth(const char* path) {
-    static const std::vector<SmoothRule> rules = [] {
-        std::vector<SmoothRule> read;
+namespace {
+
+[[noreturn]] void bad_line(const char* file, const char* what, const std::string& line) {
+    std::fprintf(stderr, "preburst-import: importer/%s: %s: %s\n", file, what, line.c_str());
+    std::abort();
+}
+
+// importer/rtr_shapes.txt into the rules it names; rtr/tools/export_hero.py says what its lines are.
+void read_shapes(std::vector<SmoothRule>& rules) {
+    const char* const file = "rtr_shapes.txt";
+    SmoothRule* rule = nullptr;
+    size_t vertices = 0, triangles = 0; // of the last piece, still to be read
+    std::istringstream lines(rtr_shapes_text);
+    for (std::string line; std::getline(lines, line);) {
+        if (line.empty() || line[0] == '#')
+            continue;
+        std::istringstream words(line);
+        std::string kind;
+        words >> kind;
+        if (kind != "model" && rule == nullptr)
+            bad_line(file, "before any model", line);
+        if ((vertices != 0 && kind != "v") || (vertices == 0 && triangles != 0 && kind != "f"))
+            bad_line(file, "not a piece's next vertex or triangle", line);
+        bool good = true;
+        if (kind == "model") {
+            std::string name;
+            words >> name;
+            rule = nullptr;
+            for (SmoothRule& r : rules)
+                rule = r.name == name ? &r : rule;
+            good = rule != nullptr;
+        } else if (kind == "crisp") {
+            for (uint32_t corner; words >> corner;)
+                rule->crisp_edges.push_back(corner);
+            good = words.eof() && rule->crisp_edges.size() % 2 == 0;
+            words.clear();
+        } else if (kind == "move") {
+            sl_ninja_smooth_move move{};
+            words >> move.corner >> move.by[0] >> move.by[1] >> move.by[2];
+            rule->moves.push_back(move);
+        } else if (kind == "flat" || kind == "swap") {
+            sl_ninja_smooth_piece piece{};
+            piece.scale = 1.0f;
+            words >> piece.corner;
+            if (kind == "flat")
+                words >> piece.scale;
+            else
+                good = (words >> vertices >> triangles) && vertices != 0 && triangles != 0;
+            rule->pieces.push_back(piece);
+            rule->shapes.emplace_back();
+        } else if (kind == "v" && vertices != 0) {
+            SmoothRule::Shape& shape = rule->shapes.back();
+            float v[8] = {};
+            for (float& x : v)
+                words >> x;
+            shape.positions.insert(shape.positions.end(), v, v + 3);
+            shape.normals.insert(shape.normals.end(), v + 3, v + 6);
+            shape.texcoords.insert(shape.texcoords.end(), v + 6, v + 8);
+            --vertices;
+        } else if (kind == "f" && triangles != 0) {
+            for (int k = 0; k < 3; ++k) {
+                uint32_t corner = 0;
+                words >> corner;
+                rule->shapes.back().indices.push_back(corner);
+            }
+            --triangles;
+        } else {
+            good = false;
+        }
+        std::string extra;
+        if (!good || !words || words >> extra)
+            bad_line(file, "not a line it can hold", line);
+    }
+    if (vertices != 0 || triangles != 0)
+        bad_line(file, "ends in a piece", "");
+    for (SmoothRule& r : rules) {
+        for (size_t i = 0; i < r.pieces.size(); ++i) {
+            const SmoothRule::Shape& shape = r.shapes[i];
+            if (shape.positions.empty())
+                continue;
+            sl_ninja_smooth_piece& piece = r.pieces[i];
+            piece.positions = shape.positions.data();
+            piece.normals = shape.normals.data();
+            piece.texcoords = shape.texcoords.data();
+            piece.vertex_count = static_cast<uint32_t>(shape.positions.size() / 3);
+            piece.indices = shape.indices.data();
+            piece.index_count = static_cast<uint32_t>(shape.indices.size());
+        }
+        r.smooth.crisp_edges = r.crisp_edges.data();
+        r.smooth.crisp_edge_count = static_cast<uint32_t>(r.crisp_edges.size() / 2);
+        r.smooth.moves = r.moves.data();
+        r.smooth.move_count = static_cast<uint32_t>(r.moves.size());
+        r.smooth.pieces = r.pieces.data();
+        r.smooth.piece_count = static_cast<uint32_t>(r.pieces.size());
+    }
+}
+
+struct SmoothRules {
+    std::vector<SmoothRule> rules;
+    std::vector<std::string> holders;
+};
+
+const SmoothRules& smooth_rules() {
+    static const SmoothRules all = [] {
+        SmoothRules out;
+        std::vector<SmoothRule>& read = out.rules;
         std::istringstream lines(rtr_models_text);
         for (std::string line; std::getline(lines, line);) {
             if (line.empty() || line[0] == '#')
@@ -105,22 +210,48 @@ const sl_ninja_smooth* find_smooth(const char* path) {
             rule.smooth.struct_size = sizeof rule.smooth;
             std::istringstream words(line);
             std::string extra;
-            if (!(words >> rule.name >> rule.smooth.steps >> rule.smooth.cage_passes >> rule.smooth.cage_amount >>
-                  rule.smooth.max_joints >> rule.smooth.sharp_angle >> rule.smooth.sharp_faces) ||
-                words >> extra) {
-                std::fprintf(stderr, "preburst-import: importer/rtr_models.txt: not a name and six settings: %s\n",
-                             line.c_str());
-                std::abort();
+            if (line.compare(0, 7, "copies ") == 0) {
+                out.holders.push_back(line.substr(7));
+                continue;
             }
+            if (!(words >> rule.name >> rule.smooth.steps >> rule.smooth.cage_passes >> rule.smooth.cage_amount >>
+                  rule.smooth.max_joints >> rule.smooth.sharp_angle >> rule.smooth.sharp_faces >>
+                  rule.smooth.smooth_texcoords) ||
+                (words >> std::hex >> rule.unit, words.clear(), words >> extra))
+                bad_line("rtr_models.txt", "not a name, seven settings and a unit's hash", line);
             read.push_back(std::move(rule));
         }
-        return read;
+        read_shapes(read);
+        return out;
     }();
+    return all;
+}
+
+} // namespace
+
+const sl_ninja_smooth* find_smooth(const char* path) {
     const char* slash = std::strrchr(path, '/');
-    for (const SmoothRule& rule : rules)
+    for (const SmoothRule& rule : smooth_rules().rules)
         if (rule.name == (slash != nullptr ? slash + 1 : path))
             return &rule.smooth;
     return nullptr;
+}
+
+const sl_ninja_smooth* find_smooth_unit(uint64_t unit) {
+    for (const SmoothRule& rule : smooth_rules().rules)
+        if (rule.unit != 0 && rule.unit == unit)
+            return &rule.smooth;
+    return nullptr;
+}
+
+std::vector<const char*> smooth_copies(const char* path) {
+    const SmoothRules& all = smooth_rules();
+    std::vector<const char*> names;
+    if (std::find(all.holders.begin(), all.holders.end(), path) != all.holders.end())
+        for (const SmoothRule& rule : all.rules)
+            if (rule.unit != 0)
+                names.push_back(rule.name.c_str());
+    return names;
 }
 
 bool is_rtr_file(const std::string& path, const char* sha1) {

@@ -104,6 +104,27 @@ round models and the game only draws them. Triangles at a pointed corner (claws,
 - Booma: 370 triangles before, 5,920 after. The same Forest 1 fight, three runs each: 490, 491 and 482 frames a second
   before, 466, 486 and 488 after (headless, at three times the console's resolution, each frame's parts one after another).
 
+### The hero: a RAmarl with hair 2 (2026-12-26)
+
+The body, head, hair and beret are rounded, with every RAmarl costume color and proportion. Other classes and hairstyles
+are as they were. `importer/rtr_shapes.txt` holds what the plain rounding cannot know, written by
+`rtr/tools/export_hero.py`: the gear edges that stay crisp, the flat gear piece, our own two sculpted hands, and the
+corners put elsewhere.
+
+- The hair's crown was a flat-topped box jutting out behind the beret, in the original too (found by tovox). It is now a
+  slope into the long hair. The ear is out a little further, as the rounded hair would cover it.
+- The same body is in three files (`plLbdy00.nj`, `plLnj.bml`, `plZsmpnj.afs`), and all are rounded alike.
+- Proportions and face expressions move a rounded model by the sums its points were made with. The kit refused both for
+  the head at first, which left the face undrawn; its tests now cover them.
+- `rtr_smooth_check_plL*` compares each part with the picture test's points. Their reference comes from
+  `rtr/tools/hero_reference.py`.
+- Body: 807 triangles before, 25,820 after, about 7,500 of them in each hand. Forest 1, two runs each: 1.27 to 1.29 ms of
+  game work a frame before, 1.27 after. One frame while a floor loads takes 35 ms instead of 4: the blend to the
+  character's proportions, made once.
+- Known limits: one grip, so every weapon shows the handgun hand; the left arm does not reach for long guns; the side of
+  the shoulder pads is darker than the original's, which was lit brighter than its shape. Being hit was not seen in the
+  hidden runs.
+
 ## Fixed pre:burst bugs
 
 - The bank's meseta was blank (found by tovox, 2026-12-26). `TWindowDeposit::set_meseta` wrote the balance at the console's

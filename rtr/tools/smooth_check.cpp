@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// rtr_smooth_check <folder>: the Booma as the kit rounds it off, posed as smooth_reference.py posed it, against the
-// picture test's points. Each point of one is matched with the nearest of the other, both ways. Exits 77 with no
-// folder.
+// rtr_smooth_check <folder> [<name>]: the Booma as the kit rounds it off, posed as smooth_reference.py posed it, or the
+// model importer/rtr_models.txt has the name of, posed as hero_reference.py posed it, against the picture test's
+// points. Each point of one is matched with the nearest of the other, both ways. Exits 77 with no folder.
 #include <sonar/kit/ninja/ninja.h>
 #include <sonar/sonar.h>
 
 #include "compile.hpp"
+#include "preburst_import.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -33,21 +34,22 @@ double farthest(const std::vector<Point>& from, const std::vector<Point>& to) {
     for (const Point& a : from) {
         double least = 1e30;
         for (const Point& b : to)
-            least = std::min(least, std::hypot(a.x - b.x, a.y - b.y, a.z - b.z));
+            least = std::min(least, (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z));
         most = std::max(most, least);
     }
-    return most;
+    return std::sqrt(most);
 }
 
 } // namespace
 
 int main(int argc, char** argv) {
     const std::string folder = argc > 1 ? argv[1] : "";
-    const Bytes data = read(folder + "/model.bin");
+    Bytes data = read(folder + "/model.bin");
     if (data.empty()) {
         std::puts("rtr_smooth_check: no reference (rtr/tools/smooth_reference.py)");
         return 77;
     }
+    data.resize(data.size() + 4); // the kit reads a node's quaternion, 4 bytes past the last node's end
     sl_ninja_buffer buffer{data.data(), data.size(), 0x10000};
     sl_ninja_source source{};
     source.struct_size = sizeof source;
@@ -60,6 +62,13 @@ int main(int argc, char** argv) {
     smooth.cage_passes = 4;
     smooth.cage_amount = 0.7f;
     smooth.max_joints = 12;
+    const sl_ninja_smooth* named = argc > 2 ? preburst_import::find_smooth(argv[2]) : nullptr;
+    if (argc > 2 && named == nullptr) {
+        std::puts("no such model in importer/rtr_models.txt");
+        return 1;
+    }
+    if (named != nullptr)
+        smooth = *named;
     int failures = 0;
     for (const uint32_t flags : {SL_NINJA_COMPILE_ALL_NODES, SL_NINJA_COMPILE_ALL_NODES | SL_NINJA_COMPILE_MOTION}) {
         sl_ninja_model *plain = nullptr, *model = nullptr;
@@ -72,7 +81,7 @@ int main(int argc, char** argv) {
                     "vertices, %u parts\n",
                     plain->counts.triangles, plain->counts.vertices, plain->counts.sections, plain->counts.cpu_vertices,
                     model->counts.triangles, model->counts.vertices, static_cast<unsigned>(model->parts.size()));
-        failures += model->counts.triangles != 5920 ? 1 : 0;
+        failures += named == nullptr && model->counts.triangles != 5920 ? 1 : 0;
         const auto n = static_cast<uint32_t>(model->nodes.size());
         for (int frame = 0; frame < 3; ++frame) {
             const Bytes pose = read(folder + "/pose" + std::to_string(frame) + ".bin");

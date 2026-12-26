@@ -100,7 +100,7 @@ class CompileSink final : public ModelSink {
         path_ = path;
         unit_ = 0;
         cls_ = model_class(path);
-        smooth_ = smooths_ ? find_smooth(path) : nullptr;
+        named_ = smooths_ ? find_smooth(path) : nullptr;
     }
 
     void unit(const ModelUnit& unit) override {
@@ -148,6 +148,8 @@ class CompileSink final : public ModelSink {
                           static_cast<uint32_t>(store_->compiles.size()),
                           0,
                           cls_};
+        const sl_ninja_smooth* copy = smooths_ ? find_smooth_unit(stored.hash) : nullptr;
+        smooth_ = copy != nullptr ? copy : named_;
         for (const Element& e : elements_) {
             if (is_model_node(e.type)) {
                 if (std::binary_search(reached.begin(), reached.end(), e.console))
@@ -197,9 +199,12 @@ class CompileSink final : public ModelSink {
                                  (walk == ModelWalk::model ? "model" : "tree") + " at " + hex(e.console) + ", " +
                                  walk_name(walk);
         sl_ninja_model* model = nullptr;
+        // Crisp edges, pieces and moves are of the whole tree: its models drawn alone stay as they are.
+        const bool alone = walk == ModelWalk::model && smooth_ != nullptr &&
+                           (smooth_->crisp_edge_count != 0 || smooth_->piece_count != 0 || smooth_->move_count != 0);
         const sl_result result =
             compile_console_model(data.data(), data.size(), model_data_base + static_cast<uint32_t>(e.console), format,
-                                  flags, &model, smooth_);
+                                  flags, &model, alone ? nullptr : smooth_);
         sl_ninja_model_counts counts{};
         counts.struct_size = sizeof counts;
         if (result != SL_OK || sl_ninja_model_get_counts(model, &counts) != SL_OK) {
@@ -265,7 +270,8 @@ class CompileSink final : public ModelSink {
     std::vector<std::pair<std::string, ModelTally>>& tallies_;
     std::vector<ModelNote>* notes_;
     const bool smooths_;                      // rounds off the files find_smooth names
-    const sl_ninja_smooth* smooth_ = nullptr; // the file's, or nullptr
+    const sl_ninja_smooth* named_ = nullptr;  // the file's, or nullptr
+    const sl_ninja_smooth* smooth_ = nullptr; // the unit's: that of the unit it is a copy of, or the file's
     std::map<uint64_t, uint32_t> keys_;
     ModelTally* tally_ = nullptr;
     std::string path_;
@@ -334,7 +340,7 @@ constexpr const char* model_recipes[] = {
     "rel.shape_samples", "afs.ninja",    "afs-prs.ninja", "rel.scene",        "rel.radar",         "gsl"};
 
 // The version of what the rounding off makes: raised when the kit would round the same model another way.
-constexpr uint32_t smooth_version = 2;
+constexpr uint32_t smooth_version = 3;
 
 void fnv(uint32_t& hash, uint32_t value) {
     for (int i = 0; i < 4; ++i) {
@@ -381,13 +387,40 @@ uint32_t smooth_entry_version(uint32_t version, const char* path) {
         uint32_t amount, angle;
         std::memcpy(&amount, &smooth->cage_amount, sizeof amount);
         std::memcpy(&angle, &smooth->sharp_angle, sizeof angle);
-        for (const uint32_t value : {smooth_version, smooth->steps, smooth->cage_passes, amount, smooth->max_joints,
-                                     angle, smooth->sharp_faces})
+        for (const uint32_t value :
+             {smooth_version, smooth->steps, smooth->cage_passes, amount, smooth->max_joints, angle,
+              smooth->sharp_faces, smooth->smooth_texcoords, smooth->crisp_edge_count, smooth->piece_count})
             fnv(hash, value);
+        for (uint32_t i = 0; i < 2 * smooth->crisp_edge_count; ++i)
+            fnv(hash, smooth->crisp_edges[i]);
+        const auto mix_floats = [&](const float* values, uint32_t count) {
+            for (uint32_t i = 0; i < count; ++i) {
+                uint32_t word;
+                std::memcpy(&word, values + i, sizeof word);
+                fnv(hash, word);
+            }
+        };
+        fnv(hash, smooth->move_count);
+        for (uint32_t i = 0; i < smooth->move_count; ++i) {
+            fnv(hash, smooth->moves[i].corner);
+            mix_floats(smooth->moves[i].by, 3);
+        }
+        for (uint32_t i = 0; i < smooth->piece_count; ++i) {
+            const sl_ninja_smooth_piece& piece = smooth->pieces[i];
+            fnv(hash, piece.corner);
+            mix_floats(&piece.scale, 1);
+            mix_floats(piece.positions, 3 * piece.vertex_count);
+            mix_floats(piece.normals, 3 * piece.vertex_count);
+            mix_floats(piece.texcoords, 2 * piece.vertex_count);
+            for (uint32_t k = 0; k < piece.index_count; ++k)
+                fnv(hash, piece.indices[k]);
+        }
         for (; *name != '\0'; ++name)
             fnv(hash, static_cast<unsigned char>(*name));
     };
     mix(path);
+    for (const char* name : smooth_copies(path))
+        mix(name);
     const std::string prefix = std::string(path) + "/";
     for (const ReleaseFile& member : release_members())
         if (member.path.compare(0, prefix.size(), prefix) == 0)
