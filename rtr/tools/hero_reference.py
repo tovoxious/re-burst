@@ -13,7 +13,7 @@ import numpy as np
 
 tools, out = map(Path, sys.argv[1:3])
 sys.path[:0] = [str(tools)]
-from export_hero import CROWN, EAR  # noqa: E402
+from export_hero import BERET, CROWN, EAR  # noqa: E402
 from grip2 import BADGE, H, Model, bindpose, body, build2, closed, hero_m, part, place, relaxed, smooth_sharp, weapon  # noqa: E402
 from hero2 import pose  # noqa: E402
 from nj import chunk  # noqa: E402
@@ -53,6 +53,8 @@ for name, crisp in (("plLhed00", set()), ("plLhai01", set()), ("plLcap01", BADGE
         mesh.P[i] = to
     for i, x in EAR.items() if name == "plLhed00" else ():
         mesh.P[i][0] += x
+    for i, z in BERET.items() if name == "plLcap01" else ():
+        mesh.P[i][2] += z
     points = smooth_sharp(mesh, crisp).P
     rows = [x for bone in model.bones for x in (*bone["pos"], *bone["ang"])]
     blob = struct.pack("<II", len(model.bones), len(points)) + struct.pack(f"<{len(rows)}d", *rows)

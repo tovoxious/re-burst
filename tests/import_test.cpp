@@ -1194,7 +1194,8 @@ void convert_with_models_entries(const fs::path& work) {
         CHECK(hero->pieces[i].vertex_count > 1000 && hero->pieces[i].index_count > 3000);
     CHECK(find_smooth("plLhai01.nj") != nullptr && find_smooth("plLhai01.nj")->move_count == 14);
     CHECK(find_smooth("plLhed00.nj") != nullptr && find_smooth("plLhed00.nj")->move_count == 6);
-    CHECK(find_smooth("plLcap01.nj") != nullptr && find_smooth("plLcap01.nj")->crisp_edge_count == 6);
+    CHECK(find_smooth("plLcap01.nj") != nullptr && find_smooth("plLcap01.nj")->crisp_edge_count == 6 &&
+          find_smooth("plLcap01.nj")->move_count == 8);
     CHECK(find_smooth(booma)->crisp_edge_count == 0 && find_smooth(booma)->smooth_texcoords == 0);
     CHECK(smooth_entry_version(1, "plLnj.bml") != model_entry_version(1));
     CHECK(smooth_entry_version(1, "gsl_forest01.gsl") != model_entry_version(1));

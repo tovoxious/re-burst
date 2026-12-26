@@ -111,8 +111,8 @@ are as they were. `importer/rtr_shapes.txt` holds what the plain rounding cannot
 `rtr/tools/export_hero.py`: the gear edges that stay crisp, the flat gear piece, our own two sculpted hands, and the
 corners put elsewhere.
 
-- The hair's crown was a flat-topped box jutting out behind the beret, in the original too (found by tovox). It is now a
-  slope into the long hair. The ear is out a little further, as the rounded hair would cover it.
+- The hair's crown was a flat-topped box jutting out behind the beret, in the original too (found by tovox). It is now
+  round and runs on into the long hair, and the beret's back is in a little, as rounding pushed it out past the head. The ear is out a little further, as the rounded hair would cover it.
 - The same body is in three files (`plLbdy00.nj`, `plLnj.bml`, `plZsmpnj.afs`), and all are rounded alike.
 - Proportions and face expressions move a rounded model by the sums its points were made with. The kit refused both for
   the head at first, which left the face undrawn; its tests now cover them.

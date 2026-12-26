@@ -21,11 +21,13 @@ LIGHT, SHADE, NAIL = (np.array(p) / 128 for p in ((30.5, 113.5), (33.5, 109.0), 
 
 
 # The hair's crown is a flat-topped box that the beret does not cover at the back: its corners' new places, in the
-# head's own space, make it a slope from under the beret into the long hair.
-CROWN = {9: (-.92, 1.36, -.60), 11: (-.90, .80, -1.00), 13: (.15, .20, -1.78), 24: (.60, .50, -.02),
-         25: (.80, .45, -.66), 26: (.84, 1.02, -.66), 27: (.00, .80, -1.50), 28: (.01, 1.45, -1.08),
+# head's own space, make it a round one that runs on into the long hair.
+CROWN = {9: (-.93, 1.44, -.74), 11: (-.92, .86, -1.04), 13: (.15, .20, -1.78), 24: (.60, .50, -.02),
+         25: (.80, .45, -.66), 26: (.90, 1.14, -.82), 27: (.00, .92, -1.56), 28: (.01, 1.66, -1.26),
          29: (.92, 1.08, .18), 30: (.40, 2.00, -.45), 31: (.46, 1.95, .40), 32: (-.36, 1.98, -.50),
          33: (-.62, 1.88, .01), 34: (.84, .15, -1.30)}
+# The beret's back, in by so much: rounded, it would reach out past the back of the head.
+BERET = {0: .20, 10: .20, 11: .24, 25: .32, 26: .32, 27: .08, 33: .32, 34: .08}
 # The bare ear, out by so much, as the rounded hair is fuller there than the flat one it stood out of.
 EAR = {13: .22, 14: .24, 15: .12, 16: .10, 17: .22, 18: .20}
 
@@ -87,6 +89,8 @@ if __name__ == "__main__":
     text += swap(first[0], free, False) + swap(first[1], grip, True)
     _, cap = part("plLcap01")
     text += ["model plLcap01.nj", *crisp(BADGE, numbers("plLcap01", cap.P))]
+    n = numbers("plLcap01", cap.P)
+    text += [f"move {n[i]} 0 0 {z:.4f}" for i, z in BERET.items()]
     _, hair = part("plLhai01")
     n = numbers("plLhai01", hair.P)
     text.append("model plLhai01.nj")
