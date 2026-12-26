@@ -3472,6 +3472,19 @@
       "unit": "psov3/pso/ui/window/TWindowCtrl"
     },
     {
+      "address": ".text:0x8024E400",
+      "begin": 2429,
+      "blob": "e757f904bf05e6b5f5d88f82c152a5ff0d77024a",
+      "end": 2532,
+      "file": "override/TWindowDeposit_set_meseta.cpp",
+      "kind": "portability",
+      "module": "psov3",
+      "source": "src/pso/ui/window/TWindowDeposit.cpp",
+      "symbol": "set_meseta__14TWindowDepositFl",
+      "text_sha256": "02418e23f3a8aeaa352fc5533583545867cb02d6f3d0b9bc4d7d3f409e281235",
+      "unit": "psov3/pso/ui/window/TWindowDeposit"
+    },
+    {
       "address": ".text:0x802889A8",
       "begin": 552,
       "blob": "85cb792aa644f7d1cbe464c72d5ac2e207452b09",

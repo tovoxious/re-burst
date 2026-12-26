@@ -9,6 +9,8 @@
 #include "preburst_seam.h"
 #include "rtr_packs.h"
 
+#include "pso/ui/window/TWindowDeposit.h"
+#include "pso/ui/window/TWindowItemNumber.h"
 #include "pso/item/TItem.h"
 #include "pso/item/TItemData.h"
 #include "pso/item/TItemIdCounters.h"
@@ -169,6 +171,15 @@ void step(TObjPlayer* player, int number) {
         check_lists(player);
         check_window(45, "the Item List window lists all 45");
         break;
+    case 5: {
+        // The bank's balance, blank before override/TWindowDeposit_set_meseta.cpp. The window stays, for a picture.
+        TWindowDeposit* const bank = new TWindowDeposit(static_cast<s16>(local_client_id));
+        const auto* const amount = static_cast<TWindowItemNumber*>(bank->get_array_entry(1));
+        const s32 color = amount->color;
+        bank->set_meseta(123456);
+        check(amount->value == 123456 && amount->color == color, "the bank's window shows the balance");
+        break;
+    }
     default:
         std::printf("preburst_rtr_check: %d failures\n", failures);
         asked = false;

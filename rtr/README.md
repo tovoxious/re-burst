@@ -104,6 +104,13 @@ round models and the game only draws them. Triangles at a pointed corner (claws,
 - Booma: 370 triangles before, 5,920 after. The same Forest 1 fight, three runs each: 490, 491 and 482 frames a second
   before, 466, 486 and 488 after (headless, at three times the console's resolution, each frame's parts one after another).
 
+## Fixed pre:burst bugs
+
+- The bank's meseta was blank (found by tovox, 2026-12-26). `TWindowDeposit::set_meseta` wrote the balance at the console's
+  offset 0x20, where a 64-bit PC keeps the number's color. Fixed in `override/TWindowDeposit_set_meseta.cpp`; the last
+  check of `--rtr-packs-check` covers it. The converter does not name such a write when the pointer has no type; a
+  search of the converted source found no other. Not reported to pre:burst.
+
 ## A console or Dolphin save cannot be loaded yet (2026-12-26)
 
 `sl-card import` copies the files, but the port reads and writes their numbers in the PC's byte order, and a GameCube save
