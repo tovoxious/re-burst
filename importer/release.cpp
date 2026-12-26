@@ -136,6 +136,10 @@ void read_shapes(std::vector<SmoothRule>& rules) {
             sl_ninja_smooth_move move{};
             words >> move.corner >> move.by[0] >> move.by[1] >> move.by[2];
             rule->moves.push_back(move);
+        } else if (kind == "line") {
+            sl_ninja_smooth_lining lining{};
+            words >> lining.corner >> lining.depth >> lining.facing[0] >> lining.facing[1] >> lining.facing[2];
+            rule->linings.push_back(lining);
         } else if (kind == "flat" || kind == "swap") {
             sl_ninja_smooth_piece piece{};
             piece.scale = 1.0f;
@@ -188,6 +192,8 @@ void read_shapes(std::vector<SmoothRule>& rules) {
         r.smooth.crisp_edge_count = static_cast<uint32_t>(r.crisp_edges.size() / 2);
         r.smooth.moves = r.moves.data();
         r.smooth.move_count = static_cast<uint32_t>(r.moves.size());
+        r.smooth.linings = r.linings.data();
+        r.smooth.lining_count = static_cast<uint32_t>(r.linings.size());
         r.smooth.pieces = r.pieces.data();
         r.smooth.piece_count = static_cast<uint32_t>(r.pieces.size());
     }

@@ -400,6 +400,12 @@ uint32_t smooth_entry_version(uint32_t version, const char* path) {
                 fnv(hash, word);
             }
         };
+        fnv(hash, smooth->lining_count);
+        for (uint32_t i = 0; i < smooth->lining_count; ++i) {
+            fnv(hash, smooth->linings[i].corner);
+            mix_floats(&smooth->linings[i].depth, 1);
+            mix_floats(smooth->linings[i].facing, 3);
+        }
         fnv(hash, smooth->move_count);
         for (uint32_t i = 0; i < smooth->move_count; ++i) {
             fnv(hash, smooth->moves[i].corner);

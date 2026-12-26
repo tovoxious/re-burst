@@ -113,12 +113,18 @@ corners put elsewhere.
 
 - The hair's crown was a flat-topped box jutting out behind the beret, in the original too (found by tovox). It is now
   round and runs on into the long hair, and the beret's back is in a little, as rounding pushed it out past the head. The ear is out a little further, as the rounded hair would cover it.
+- Three spots from tovox's playtest (2026-12-26). The light under the fringe, seen from her left, was two things. The
+  hair's texture edge wrote depth where it hardly shows, which hid what lies behind it: a rounded model's edge is now cut
+  clean. And the game draws hair from both sides, its inside lit as bright as its outside: the fringe now has a lining
+  (`line` in `rtr_shapes.txt`) lit as facing the ground. The original has both faults too, and keeps them.
+- The thumb's base was inside the grip, which cut it off: it now lies on the grip's side, with a pad from there into the
+  cuff. The wrist's end, on both hands, is narrower and shorter, so that it stays in the cuff when the wrist bends.
 - The same body is in three files (`plLbdy00.nj`, `plLnj.bml`, `plZsmpnj.afs`), and all are rounded alike.
 - Proportions and face expressions move a rounded model by the sums its points were made with. The kit refused both for
   the head at first, which left the face undrawn; its tests now cover them.
 - `rtr_smooth_check_plL*` compares each part with the picture test's points. Their reference comes from
   `rtr/tools/hero_reference.py`.
-- Body: 807 triangles before, 25,820 after, about 7,500 of them in each hand. Forest 1, two runs each: 1.27 to 1.29 ms of
+- Body: 807 triangles before, about 25,400 after, about 7,200 of them in each hand. Forest 1, two runs each: 1.27 to 1.29 ms of
   game work a frame before, 1.27 after. One frame while a floor loads takes 35 ms instead of 4: the blend to the
   character's proportions, made once.
 - Known limits: one grip, so every weapon shows the handgun hand; the left arm does not reach for long guns; the side of

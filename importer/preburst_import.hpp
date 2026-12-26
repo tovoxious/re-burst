@@ -136,6 +136,7 @@ struct SmoothRule {
     std::vector<uint32_t> crisp_edges;
     std::vector<sl_ninja_smooth_piece> pieces;
     std::vector<sl_ninja_smooth_move> moves;
+    std::vector<sl_ninja_smooth_lining> linings;
     std::vector<Shape> shapes; // one a piece, empty for a kept one
 };
 // How the file at a disc path, or a member at its archive's path, is rounded off, or nullptr.

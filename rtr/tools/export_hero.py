@@ -13,7 +13,7 @@ import numpy as np
 tools, corners, out = map(Path, (*sys.argv[1:4], "")[:3])
 sys.path[:0] = [str(tools)]
 from grip2 import (  # noqa: E402
-    BADGE, COMP, REST, SHARP, SHX, bindpose, build2, closed, hero_m, part, relaxed, weapon)
+    BADGE, COMP, REST, SHARP, SHX, bindpose, build2, closed, hero_m, part, relaxed, weapon, wrapped)
 
 # Spots of the 128 x 128 sheet, in texels: plain skin, skin in shade, and the lightest skin, for the nails. On every
 # one of the class's sheets the way from the first to each of the others is skin alone.
@@ -22,6 +22,9 @@ LIGHT, SHADE, NAIL = (np.array(p) / 128 for p in ((30.5, 113.5), (33.5, 109.0), 
 
 # The hair's crown is a flat-topped box that the beret does not cover at the back: its corners' new places, in the
 # head's own space, make it a round one that runs on into the long hair.
+# How far under the fringe its lining lies: its inside shows from her left, and was lit as bright as its outside; it is lit as
+# facing the ground instead.
+LINING = 0.03
 CROWN = {9: (-.93, 1.44, -.74), 11: (-.92, .86, -1.04), 13: (.15, .20, -1.78), 24: (.60, .50, -.02),
          25: (.80, .45, -.66), 26: (.90, 1.14, -.82), 27: (.00, .92, -1.56), 28: (.01, 1.66, -1.26),
          29: (.92, 1.08, .18), 30: (.40, 2.00, -.45), 31: (.46, 1.95, .40), 32: (-.36, 1.98, -.50),
@@ -74,12 +77,13 @@ if __name__ == "__main__":
     dropped = {int(v) for c in (4, 5, 7) for v in REST.F[COMP[c]].reshape(-1)}
     pose = bindpose(569, 0)
     models = hero_m(pose)
-    grip = build2(*closed(weapon(5, pose[48]), models, 5, -1, "handgun"))
+    grip = build2(*wrapped(closed(weapon(5, pose[48]), models, 5, -1, "handgun")))
     free = build2(*relaxed())
     first = [int(body[REST.F[COMP[c]][0][0]]) for c in (4, 5, 7)]
     text = ["# Return to Ragol's shapes for the models importer/rtr_models.txt rounds off, written by",
             "# rtr/tools/export_hero.py. Below each model's name: crisp, the edges that stay crisp, as pairs of corner",
-            "# numbers; move, a corner put elsewhere, and how far;",
+            "# numbers; move, a corner put elsewhere, and how far; line, a corner of a surface whose inside is seen, and",
+            "# how far in its lining lies and what it is lit as facing;",
             "# flat, a corner of a piece that is not rounded off, and its size; swap, a corner of a piece that",
             "# another takes the place of, and the counts of its vertices (v: place, normal, texture coordinates) and",
             "# triangles (f). sl_ninja_smooth says what each does. The hands are our own shapes.",
@@ -95,6 +99,7 @@ if __name__ == "__main__":
     n = numbers("plLhai01", hair.P)
     text.append("model plLhai01.nj")
     text += [f"move {n[i]} " + " ".join(f"{x:.4f}" for x in np.array(to) - hair.P[i]) for i, to in CROWN.items()]
+    text.append(f"line {n[35]} {LINING} 0 -1 0")
     n = numbers("plLhed00", part("plLhed00")[1].P)
     text += ["model plLhed00.nj", *(f"move {n[i]} {x:.4f} 0 0" for i, x in EAR.items())]
     out.write_text("\n".join(text) + "\n", encoding="ascii", newline="\n")
