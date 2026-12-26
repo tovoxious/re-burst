@@ -10,5 +10,10 @@ plLbdy00.nj 2 9 0.85 12 0 0 1 8a7b5d089e62c482
 plLhed00.nj 2 9 0.85 12 0 0 1 e944beaf9e2299d9
 plLhai01.nj 2 9 0.85 12 0 0 1 d7801f3663f72228
 plLcap01.nj 2 9 0.85 12 0 0 1 0708e796cc0952ac
+# The Booma, the Gobooma and the Gigobooma of the file above, each with its own fur.
+re8_b_beast_wola_body.nj 2 4 0.7 12 240 1 0 e1495b7e196b055f
+re8_b_rdbeast_wola_body.nj 2 4 0.7 12 240 1 0 9a4b2f8f66c73f0c
+re8_b_srdbeast_wola_body.nj 2 4 0.7 12 240 1 0 d2856e2f2d1d4a4b
+copies bm_ene_re8_b_beast.bml
 copies plLnj.bml
 copies plZsmpnj.afs

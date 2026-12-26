@@ -104,7 +104,23 @@ round models and the game only draws them. Triangles at a pointed corner (claws,
 - Booma: 370 triangles before, 5,920 after. The same Forest 1 fight, three runs each: 490, 491 and 482 frames a second
   before, 466, 486 and 488 after (headless, at three times the console's resolution, each frame's parts one after another).
 
-### The hero: a RAmarl with hair 2 (2026-12-26)
+#
+
+## Fur (2026-12-26)
+
+The Booma, the Gobooma and the Gigobooma have a short coat: 12 thin layers over the rounded skin, each one a cut-out of a
+picture of hairs, so the tips stand out from the body. The importer makes the layers (sonarlib's `sl_ninja_smooth.fur`,
+`coat.cpp` paints the hairs), so the game only draws them. Face, ears, claws, scales and hands are bare.
+
+- `importer/rtr_shapes.txt` has a `fur` line and `hair` lines for each: how long the coat is at each corner. They are written
+  by `rtr/tools/export_fur.py` from the picture test; `importer/rtr_models.txt` names the three models by their hashes.
+- Speed, a Forest 1 fight with up to five Boomas, three runs each: about 0.3 ms more of the graphics card's time a frame, at
+  three and at six times the console's resolution. The slowest frame is the same as without fur (2.6 ms).
+- The package grows by 250 MB, as each of the forest's files holds its own copy of the layers.
+- A new version of the model format: packages made before it draw no models and must be imported again.
+- Not looked at in the game yet: the Gobooma and the Gigobooma (only in the picture test), and shimmer in motion.
+
+## The hero: a RAmarl with hair 2 (2026-12-26)
 
 The body, head, hair and beret are rounded, with every RAmarl costume color and proportion. Other classes and hairstyles
 are as they were. `importer/rtr_shapes.txt` holds what the plain rounding cannot know, written by

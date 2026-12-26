@@ -199,12 +199,18 @@ class CompileSink final : public ModelSink {
                                  (walk == ModelWalk::model ? "model" : "tree") + " at " + hex(e.console) + ", " +
                                  walk_name(walk);
         sl_ninja_model* model = nullptr;
-        // Crisp edges, pieces and moves are of the whole tree: its models drawn alone stay as they are.
+        // Crisp edges, pieces and moves are of the whole tree: its models drawn alone stay as they are, and grow no
+        // fur.
         const bool alone = walk == ModelWalk::model && smooth_ != nullptr &&
                            (smooth_->crisp_edge_count != 0 || smooth_->piece_count != 0 || smooth_->move_count != 0);
+        sl_ninja_smooth bare{};
+        if (smooth_ != nullptr)
+            bare = *smooth_;
+        if (walk == ModelWalk::model)
+            bare.fur = nullptr;
         const sl_result result =
             compile_console_model(data.data(), data.size(), model_data_base + static_cast<uint32_t>(e.console), format,
-                                  flags, &model, alone ? nullptr : smooth_);
+                                  flags, &model, alone || smooth_ == nullptr ? nullptr : &bare);
         sl_ninja_model_counts counts{};
         counts.struct_size = sizeof counts;
         if (result != SL_OK || sl_ninja_model_get_counts(model, &counts) != SL_OK) {
@@ -340,7 +346,7 @@ constexpr const char* model_recipes[] = {
     "rel.shape_samples", "afs.ninja",    "afs-prs.ninja", "rel.scene",        "rel.radar",         "gsl"};
 
 // The version of what the rounding off makes: raised when the kit would round the same model another way.
-constexpr uint32_t smooth_version = 3;
+constexpr uint32_t smooth_version = 4;
 
 void fnv(uint32_t& hash, uint32_t value) {
     for (int i = 0; i < 4; ++i) {
@@ -406,6 +412,16 @@ uint32_t smooth_entry_version(uint32_t version, const char* path) {
             mix_floats(&smooth->linings[i].depth, 1);
             mix_floats(smooth->linings[i].facing, 3);
         }
+        if (const sl_ninja_smooth_fur* fur = smooth->fur) {
+            mix_floats(&fur->length, 1);
+            fnv(hash, fur->layers);
+            mix_floats(&fur->tile, 1);
+            mix_floats(fur->lay, 3);
+            for (uint32_t i = 0; i < fur->hair_count; ++i) {
+                fnv(hash, fur->hairs[i].corner);
+                mix_floats(&fur->hairs[i].share, 1);
+            }
+        }
         fnv(hash, smooth->move_count);
         for (uint32_t i = 0; i < smooth->move_count; ++i) {
             fnv(hash, smooth->moves[i].corner);
@@ -429,8 +445,11 @@ uint32_t smooth_entry_version(uint32_t version, const char* path) {
         mix(name);
     const std::string prefix = std::string(path) + "/";
     for (const ReleaseFile& member : release_members())
-        if (member.path.compare(0, prefix.size(), prefix) == 0)
+        if (member.path.compare(0, prefix.size(), prefix) == 0) {
             mix(member.path.c_str());
+            for (const char* name : smooth_copies(member.path.c_str()))
+                mix(name);
+        }
     return hash;
 }
 

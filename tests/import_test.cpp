@@ -1186,7 +1186,7 @@ void convert_with_models_entries(const fs::path& work) {
     const sl_ninja_smooth* hero = find_smooth("plLbdy00.nj");
     REQUIRE(hero != nullptr);
     CHECK(find_smooth("plLbdy01.nj") == nullptr && find_smooth_unit(0) == nullptr);
-    CHECK(smooth_copies("plLnj.bml").size() == 4 && smooth_copies("plZsmpnj.afs").size() == 4 &&
+    CHECK(smooth_copies("plLnj.bml").size() == 7 && smooth_copies("plZsmpnj.afs").size() == 7 &&
           smooth_copies("plKnj.bml").empty());
     CHECK(hero->smooth_texcoords == 1 && hero->crisp_edge_count > 50 && hero->piece_count == 3);
     CHECK(hero->pieces[0].positions == nullptr && hero->pieces[0].scale > 1.1f);
@@ -1198,6 +1198,18 @@ void convert_with_models_entries(const fs::path& work) {
     CHECK(find_smooth("plLcap01.nj") != nullptr && find_smooth("plLcap01.nj")->crisp_edge_count == 6 &&
           find_smooth("plLcap01.nj")->move_count == 8);
     CHECK(find_smooth(booma)->crisp_edge_count == 0 && find_smooth(booma)->smooth_texcoords == 0);
+    // The Booma's file holds three creatures, each with a coat of its own; the file's own rule has none.
+    CHECK(find_smooth(booma)->fur == nullptr && hero->fur == nullptr);
+    CHECK(smooth_copies(booma).size() == 7);
+    for (const char* name : {"re8_b_beast_wola_body.nj", "re8_b_rdbeast_wola_body.nj", "re8_b_srdbeast_wola_body.nj"}) {
+        const sl_ninja_smooth* one = find_smooth(name);
+        REQUIRE(one != nullptr && one->fur != nullptr);
+        CHECK(one->fur->layers == 12 && one->fur->length > 0.0f && one->fur->tile > 0.0f);
+        CHECK(one->fur->hair_count > 90 && one->fur->hair_count < 120);
+        for (uint32_t i = 0; i < one->fur->hair_count; ++i)
+            CHECK(one->fur->hairs[i].corner < 210 && one->fur->hairs[i].share > 0.0f &&
+                  one->fur->hairs[i].share <= 1.0f);
+    }
     CHECK(smooth_entry_version(1, "plLnj.bml") != model_entry_version(1));
     CHECK(smooth_entry_version(1, "gsl_forest01.gsl") != model_entry_version(1));
     CHECK(smooth_entry_version(1, "gsl_forest01.gsl") != smooth_entry_version(1, "gsl_forest02.gsl"));

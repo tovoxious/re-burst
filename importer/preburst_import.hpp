@@ -137,12 +137,15 @@ struct SmoothRule {
     std::vector<sl_ninja_smooth_piece> pieces;
     std::vector<sl_ninja_smooth_move> moves;
     std::vector<sl_ninja_smooth_lining> linings;
+    std::vector<sl_ninja_smooth_hair> hairs;
+    sl_ninja_smooth_fur fur;   // with hairs alone
     std::vector<Shape> shapes; // one a piece, empty for a kept one
 };
 // How the file at a disc path, or a member at its archive's path, is rounded off, or nullptr.
 const sl_ninja_smooth* find_smooth(const char* path);
 // How the unit of a hash is rounded off in whichever file holds it, or nullptr; and, where importer/rtr_models.txt says
-// the file at a disc path holds copies of such units, the names of the rules that have one.
+// the file at a disc path, or a member at its archive's, holds copies of such units, the names of every rule that has
+// one.
 const sl_ninja_smooth* find_smooth_unit(uint64_t unit);
 std::vector<const char*> smooth_copies(const char* path);
 

@@ -140,6 +140,16 @@ void read_shapes(std::vector<SmoothRule>& rules) {
             sl_ninja_smooth_lining lining{};
             words >> lining.corner >> lining.depth >> lining.facing[0] >> lining.facing[1] >> lining.facing[2];
             rule->linings.push_back(lining);
+        } else if (kind == "fur") {
+            sl_ninja_smooth_fur& fur = rule->fur;
+            good = fur.layers == 0;
+            words >> fur.length >> fur.layers >> fur.tile >> fur.lay[0] >> fur.lay[1] >> fur.lay[2];
+        } else if (kind == "hair") {
+            sl_ninja_smooth_hair hair{};
+            while (words >> hair.corner >> hair.share)
+                rule->hairs.push_back(hair);
+            good = words.eof() && rule->fur.layers != 0;
+            words.clear();
         } else if (kind == "flat" || kind == "swap") {
             sl_ninja_smooth_piece piece{};
             piece.scale = 1.0f;
@@ -194,6 +204,9 @@ void read_shapes(std::vector<SmoothRule>& rules) {
         r.smooth.move_count = static_cast<uint32_t>(r.moves.size());
         r.smooth.linings = r.linings.data();
         r.smooth.lining_count = static_cast<uint32_t>(r.linings.size());
+        r.fur.hairs = r.hairs.data();
+        r.fur.hair_count = static_cast<uint32_t>(r.hairs.size());
+        r.smooth.fur = r.fur.layers != 0 ? &r.fur : nullptr;
         r.smooth.pieces = r.pieces.data();
         r.smooth.piece_count = static_cast<uint32_t>(r.pieces.size());
     }
@@ -253,7 +266,8 @@ const sl_ninja_smooth* find_smooth_unit(uint64_t unit) {
 std::vector<const char*> smooth_copies(const char* path) {
     const SmoothRules& all = smooth_rules();
     std::vector<const char*> names;
-    if (std::find(all.holders.begin(), all.holders.end(), path) != all.holders.end())
+    const char* slash = std::strrchr(path, '/');
+    if (std::find(all.holders.begin(), all.holders.end(), slash != nullptr ? slash + 1 : path) != all.holders.end())
         for (const SmoothRule& rule : all.rules)
             if (rule.unit != 0)
                 names.push_back(rule.name.c_str());

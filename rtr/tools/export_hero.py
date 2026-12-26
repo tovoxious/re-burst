@@ -86,7 +86,9 @@ if __name__ == "__main__":
             "# how far in its lining lies and what it is lit as facing;",
             "# flat, a corner of a piece that is not rounded off, and its size; swap, a corner of a piece that",
             "# another takes the place of, and the counts of its vertices (v: place, normal, texture coordinates) and",
-            "# triangles (f). sl_ninja_smooth says what each does. The hands are our own shapes.",
+            "# triangles (f); fur, its length, layers, how often the hairs' picture repeats and the way it lies, and hair,",
+            "# corners and their share of that length, by rtr/tools/export_fur.py. sl_ninja_smooth says what each does. The",
+            "# hands are our own shapes.",
             "model plLbdy00.nj"]
     text += crisp([e for e in SHARP if not set(e) & dropped], body)
     text.append(f"flat {first[2]} 1.13")
@@ -102,5 +104,8 @@ if __name__ == "__main__":
     text.append(f"line {n[35]} {LINING} 0 -1 0")
     n = numbers("plLhed00", part("plLhed00")[1].P)
     text += ["model plLhed00.nj", *(f"move {n[i]} {x:.4f} 0 0" for i, x in EAR.items())]
+    # The fur after the hero is export_fur.py's.
+    kept = out.read_text(encoding="ascii").splitlines() if out.exists() else []
+    text += kept[next((i for i, line in enumerate(kept) if line.startswith("model re8_b_")), len(kept)):]
     out.write_text("\n".join(text) + "\n", encoding="ascii", newline="\n")
     print("crisp", len(SHARP), "hands", len(free.F), len(grip.F), "triangles;", out.stat().st_size, "bytes")
