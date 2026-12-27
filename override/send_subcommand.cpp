@@ -1,12 +1,15 @@
 // sonar-override: psov3 .text:0x801E4570 change
 // Online split-screen: route outbound 0x60 broadcasts to the owning seat's TProtocol and record companion broadcasts
 // so Seat 0's World Sink drops their server-relayed echoes without double-applying.
+// Return to Ragol: a player's own attack starts new dice (seam/rtr_enemies.cpp).
 #include "online_split.h"
+#include "preburst_seam.h"
 
 void send_subcommand(game_subcommand *cmd) {
     game_command_header *packet = static_cast<game_command_header *>(cmd);
     s32 size = packet->size * 4;
     int sender_seat = 0;
+    preburst_rtr_attack_seen(packet);
     TProtocol *proto = online_split_resolve_outbound_protocol(packet, size, &sender_seat);
     if (proto != NULL) {
         online_split_note_local_broadcast(sender_seat, packet, size);

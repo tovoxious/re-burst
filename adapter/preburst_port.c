@@ -394,7 +394,7 @@ static int usage_error(void) {
           "                                  [--input-script <script>] [--rtr-report <file>] [--rtr-packs-check | "
           "--rtr-packs-gift]\n"
           "                                  [--rtr-pickup-check <times>[:<floor>]] [--rtr-enemies-off]\n"
-          "                                  [--rtr-enemy-check <updates>]\n"
+          "                                  [--rtr-enemy-check <updates>[:<floor>[:<hits>]]]\n"
           "                                  [--start-floor <episode>:<floor> [--rooms | --fights\n"
           "                                     [--fights-level <level>] [--fights-limit <updates>]\n"
           "                                     [--fights-exit]]]\n"
@@ -1746,10 +1746,12 @@ int main(int argc, char** argv) {
         } else if (strcmp(argv[i], "--rtr-enemies-off") == 0) {
             preburst_rtr_enemies_off();
         } else if (strcmp(argv[i], "--rtr-enemy-check") == 0 && i + 1 < argc) {
-            const int updates = atoi(argv[++i]);
-            if (updates <= 0)
+            int updates = 0;
+            int floor = 1;
+            int hits = 0;
+            if (sscanf(argv[++i], "%d:%d:%d", &updates, &floor, &hits) < 1 || updates <= 0 || floor < 1 || floor > 2)
                 return usage_error();
-            preburst_rtr_enemy_check_start(updates);
+            preburst_rtr_enemy_check_start(updates, floor, hits);
         } else if (strcmp(argv[i], "--rooms") == 0) {
             rooms_pass = 1;
         } else if (strcmp(argv[i], "--fights") == 0) {

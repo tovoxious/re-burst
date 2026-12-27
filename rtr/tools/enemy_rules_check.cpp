@@ -70,9 +70,18 @@ struct Room {
                 }
                 if (!says)
                     continue;
-                const Word word{
-                    1, enemy.term, static_cast<uint8_t>(enemy.leader), static_cast<uint8_t>(enemy.target), 0, at[me],
-                    0, 0};
+                const Word word{1,
+                                enemy.term,
+                                static_cast<uint8_t>(enemy.leader),
+                                static_cast<uint8_t>(enemy.target),
+                                0,
+                                at[me],
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0};
                 for (int to = 0; to < static_cast<int>(copies.size()); ++to) {
                     if (to != me)
                         post.push_back({tick + delay, to, word});
@@ -146,9 +155,25 @@ int main() {
     }
     {
         Enemy enemy;
-        enemy.hear({1, 5, 1, 1, 0, {10, 0, 0}, 0, 0}, 0);
-        enemy.hear({1, 4, 0, 0, 0, {90, 0, 0}, 0, 0}, 0);
+        enemy.hear({1, 5, 1, 1, 0, {10, 0, 0}, 0, 0, 0, 0, 0, 0}, 0);
+        enemy.hear({1, 4, 0, 0, 0, {90, 0, 0}, 0, 0, 0, 0, 0, 0}, 0);
         check(enemy.leader == 1 && enemy.word.at.x == 10.0f, "an old word changes nothing");
+        check(!enemy.due, "an attack before the first word is over");
+        enemy.hear({1, 5, 1, 1, 0, {10, 0, 0}, 0, 0, 1, 2, -1, 0}, 0);
+        check(enemy.due && enemy.word.attack == 2, "a new number starts the leader's attack");
+        enemy.due = false;
+        enemy.hear({1, 5, 1, 1, 0, {10, 0, 0}, 0, 0, 1, 2, -1, 0}, 0);
+        check(!enemy.due, "the same number does not start it again");
+        enemy.hear({1, 5, 1, 1, 0, {10, 0, 0}, 0, 0, 2, 0, 0, 0}, 0);
+        for (int i = 0; i <= strike_keeps; ++i)
+            enemy.update(0, 3, nobody, 1);
+        check(!enemy.due, "one that finds no free moment is dropped");
+        Enemy leads;
+        leads.leader = 0;
+        leads.led = 100;
+        leads.strike();
+        check(leads.update(0, 3, 1, 1, true) && leads.leader == 0, "an attack is told at once and not handed over");
+        check(leads.update(0, 3, 1, 1, false) && leads.leader == 1, "after it the enemy changes hands");
         check(later(2, 0xFFFE), "the terms may run over");
     }
     return failures != 0;

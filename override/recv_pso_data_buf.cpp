@@ -25,8 +25,11 @@ void recv_pso_data_buf(u8 *cursor, size_t size) {
             bswap_extended_subcommand_header(extended);
         }
 
-        if (command->size != 0 && preburst_rtr_enemy_receive(command)) {
-            continue;
+        if (command->size != 0) {
+            if (preburst_rtr_enemy_receive(command)) {
+                continue;
+            }
+            preburst_rtr_attack_seen(command);
         }
 
         for (s32 i = 0; pso_command_dispatch_table[i].command != 0; i++) {

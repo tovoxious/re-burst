@@ -33,10 +33,11 @@ FRIEND_AT_COUNTER = ROOM_MADE + 300
 
 
 CUT = FRIEND_AT_COUNTER + 2200
+ATTACKS_FROM = FRIEND_AT_COUNTER + 2000  # both are on their way to the Forest
 AFTER_CUT = 3000  # what follows it: up to 15 s until the link's other end knows, and the game's own message
 
 
-def script(friend, cut):
+def script(friend, cut, attacks):
     events = presses.events_1p_create_to_lobby()
     if friend:
         events += presses.events_lobby_join_room_a(FRIEND_AT_COUNTER)
@@ -45,15 +46,17 @@ def script(friend, cut):
     if cut and friend:
         for at in range(CUT + 1300, CUT + AFTER_CUT - 300, 300):
             events += presses.tap(at, 0, "start")
+    for at in range(ATTACKS_FROM, ATTACKS_FROM + (attacks * 60 + 1800 if attacks else 0), 50):
+        events += presses.tap(at, 0, "south")  # A
     return presses.render_script([], events)
 
 
 class Copy:
-    def __init__(self, name, out, package, server, ticks, forest, pickups, cut, extra):
+    def __init__(self, name, out, package, server, ticks, forest, pickups, cut, extra, attacks=0):
         self.name, self.log_path = name, os.path.join(out, name + ".log")
         presses_path = os.path.join(out, name + ".txt")
         with open(presses_path, "w", encoding="utf-8") as file:
-            file.write(script(name == "friend", cut))
+            file.write(script(name == "friend", cut, attacks))
         user = os.path.join(out, name)
         os.makedirs(user)
         command = [os.path.join(REPO, "build", "preburst_port.exe"), "--package", package, "--headless", "--network",
@@ -113,6 +116,45 @@ def compare_enemies(logs):
     return most < 15
 
 
+def compare_attacks(logs):
+    """Whether each attack of an enemy was made in both copies, and whether both saw the same result of a player's."""
+    strikes, known = [], []
+    for text in logs:
+        first = {}
+        for ms, enemy in re.findall(r"^rtr_enemy: (\d+) (\w+)", text, re.M):
+            first.setdefault(enemy, int(ms))
+        known.append(first)
+        rows = re.findall(r"^rtr_strike: (\d+) (\w+) (\d+) action (\d+) (\w+) (.*?)\s*$", text, re.M)
+        strikes.append({(row[1], row[2], row[4]): (int(row[0]), row[3], row[5]) for row in rows})
+    made, kinds = [], {}
+    for mine, other, there_from in ((*strikes, known[1]), (*strikes[::-1], known[0])):
+        for (enemy, number, part), (ms, action, kind) in mine.items():
+            # A copy that comes later has not got the enemy before then.
+            if part != "leads" or ms < there_from.get(enemy, ms) + 1000:
+                continue
+            there = other.get((enemy, number, "follows"))
+            good = there is not None and there[1] == action
+            kinds.setdefault(kind, []).append(good)
+            if good:
+                made.append(there[0] - ms)
+    for kind, rows in sorted(kinds.items()):
+        print(f"attacks: {kind}: {sum(rows)} of {len(rows)} the same in both")
+    if made:
+        made.sort()
+        print(f"attacks: later by {made[len(made) // 2]} ms in the middle, {made[-1]} at most")
+    hits = []
+    for text in logs:
+        rows = {}
+        for attack, enemy, result in re.findall(r"^rtr_hit: (\d+ \d+) (\w+) (-?\d+)", text, re.M):
+            rows.setdefault((attack, enemy), []).append(int(result))
+        hits.append(rows)
+    both = [key for key in hits[0] if key in hits[1]]
+    same = sum(hits[0][key] == hits[1][key] for key in both)
+    print(f"hits: {same} of {len(both)} the same in both, {sum(-1 in hits[0][key] for key in both)} of them misses; "
+          f"{len(set(hits[0]) ^ set(hits[1]))} seen by one copy only")
+    return bool(both) and same >= 0.95 * len(both)
+
+
 def start_link(out, role, *options):
     with open(os.path.join(out, f"link-{role}.log"), "w", encoding="utf-8") as log:
         return subprocess.Popen([os.path.join(REPO, "build", "rtr-link.exe"), role, *options], stdin=subprocess.DEVNULL,
@@ -131,7 +173,9 @@ def main():
     parser.add_argument("--package", default=os.path.join(RUN, "link.pkg"))
     parser.add_argument("--forest", action="store_true")
     parser.add_argument("--pickups", type=int, default=0)
-    parser.add_argument("--enemies", type=int, default=0, help="compare the first enemies of Forest 1 for so many seconds")
+    parser.add_argument("--enemies", type=int, default=0, help="compare enemies for so many seconds, 20 for each group")
+    parser.add_argument("--hits", action="store_true", help="with --enemies: the players stand by the enemies and strike")
+    parser.add_argument("--floor", type=int, default=1, help="where: Forest 1 or 2")
     parser.add_argument("--enemies-off", action="store_true", help="each copy moves them by itself, as in the original")
     parser.add_argument("--ticks", type=int)
     args = parser.parse_args()
@@ -140,7 +184,7 @@ def main():
     os.makedirs(args.out)
     retraces = FRIEND_AT_COUNTER + (CUT + AFTER_CUT - FRIEND_AT_COUNTER if args.cut else 2400 if args.forest else 1400)
     ticks = args.ticks or retraces // 2 + args.pickups * 180 + (args.enemies * 30 + 900 if args.enemies else 0)
-    extra = ["--rtr-enemy-check", str(args.enemies * 30)] if args.enemies else []
+    extra = ["--rtr-enemy-check", f"{args.enemies * 30}:{args.floor}:{int(args.hits)}"] if args.enemies else []
     extra += ["--rtr-enemies-off"] if args.enemies_off else []
     host_server = f"127.0.0.1:{args.base_port}"
     friend_server = f"127.0.0.1:{args.base_port + 1}" if args.link else host_server
@@ -153,7 +197,8 @@ def main():
                 links = [start_link(args.out, "host", "--server", host_server, "--udp", udp, *both),
                          start_link(args.out, "join", "--listen", friend_server, "--udp", "127.0.0.1:0", "--peer", udp, *both)]
             for name, server in ("host", host_server), ("friend", friend_server):
-                copies.append(Copy(name, args.out, args.package, server, ticks, args.forest, args.pickups, args.cut, extra))
+                copies.append(Copy(name, args.out, args.package, server, ticks, args.forest, args.pickups, args.cut, extra,
+                                   args.enemies))
             started = time.monotonic()
             while any(copy.process.poll() is None for copy in copies):
                 time.sleep(0.5)
@@ -182,7 +227,9 @@ def main():
                 print(f"   pickups {len(times)}: middle {statistics.median(times):.0f} ms, {min(times):.0f} to "
                       f"{max(times):.0f}  {' '.join(f'{value:.0f}' for value in times)}")
     if args.enemies:
-        good &= compare_enemies([copy.log() for copy in copies])
+        logs = [copy.log() for copy in copies]
+        good &= compare_enemies(logs)
+        good &= compare_attacks(logs)
     return 0 if good else 1
 
 

@@ -21,6 +21,7 @@ constexpr int silent_wait = 75;     // updates without a word until the next cop
 constexpr int turn_wait = 30;       // between the copies in line, so that not all take over at once
 constexpr int keep_for = 30;        // updates a new leader keeps an enemy before it may hand it over
 constexpr int most_ahead = 6;       // updates a leader's walk is drawn on while its next word is under way
+constexpr int strike_keeps = 12;    // updates an attack waits for a busy enemy; longer, and all after it come late
 constexpr float jump_apart = 60.0f; // farther apart than this, an enemy is put there at once
 constexpr float close_part = 0.2f;  // of the rest of the way, in one update
 constexpr float close_most = 2.5f;  // and at most so far, on top of the leader's walk; a Booma walks 0.8
@@ -39,8 +40,12 @@ struct Word {
     uint16_t heading;
     Place at;
     float to_x, to_z; // where it walks
+    uint8_t strikes;  // counts its attacks; a new number starts one
+    uint8_t attack;   // which one, for an enemy that chooses
+    int8_t sequence;  // and where in its row of attacks it is
+    uint8_t unused;
 };
-static_assert(sizeof(Word) == 28);
+static_assert(sizeof(Word) == 32);
 
 inline bool later(uint16_t a, uint16_t b) { return static_cast<int16_t>(a - b) > 0; }
 
@@ -55,6 +60,11 @@ struct Enemy {
     Place step{};   // the leader's walk in one update
     Place placed{}; // where this copy put it last
     bool was_placed = false;
+    uint8_t strikes = 0;  // the last attack made or heard of
+    bool counted = false; // strikes has a start both know
+    bool due = false;     // a follower's enemy still has to make that attack
+    int due_for = 0;
+    bool struck = false; // a leader's enemy just made one
 
     bool leads(int me) const { return leader == me; }
     bool follows(int me) const { return leader != nobody && leader != me; }
@@ -75,6 +85,13 @@ struct Enemy {
             led = 0;
         if (leader == me || leader == nobody)
             was_placed = false;
+        // The attacks before the first word are over.
+        if (said.strikes != strikes && counted && said.leader != me) {
+            due = true;
+            due_for = 0;
+        }
+        strikes = said.strikes;
+        counted = true;
         term = said.term;
         leader = said.leader;
         target = said.target;
@@ -85,12 +102,14 @@ struct Enemy {
 
     // One update. `here` has a bit for each player on this floor, `wants` is the player this copy's enemy is after.
     // True when the leader's word is due.
-    bool update(int me, unsigned here, int wants, int tick) {
+    bool update(int me, unsigned here, int wants, int tick, bool busy = false) {
         const auto stands = [here](int player) { return player < 4 && (here >> player & 1) != 0; };
         if (leader == me) {
             ++led;
             target = wants < 4 ? wants : nobody;
-            if (target != nobody && target != me && led >= keep_for && stands(target)) {
+            const bool now = struck;
+            struck = false;
+            if (!busy && target != nobody && target != me && led >= keep_for && stands(target)) {
                 leader = target;
                 was_placed = false;
                 ++term;
@@ -98,9 +117,11 @@ struct Enemy {
                 heard = false;
                 return true;
             }
-            return tick % send_every == 0;
+            return now || tick % send_every == 0;
         }
         ++silent;
+        if (due && ++due_for > strike_keeps)
+            due = false;
         int before = 0; // the copies in line before this one; a silent leader is not in it
         for (int player = 0; player < me; ++player)
             before += stands(player) && player != leader;
@@ -111,8 +132,16 @@ struct Enemy {
         leader = me;
         ++term;
         led = 0;
+        due = false;
+        counted = true;
         heard = false;
         return true;
+    }
+
+    // The leader's enemy attacks: the word of it goes out in this update.
+    void strike() {
+        ++strikes;
+        struck = true;
     }
 
     // Where a follower's enemy goes in this update: on from where it was put last, so that the steps its own game gave

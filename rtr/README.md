@@ -231,14 +231,15 @@ the original game does the same. Fixed the same day, next section.
 ## Enemies in the same place (2026-12-27, a test, Forest only)
 
 tovox asked for this before the next playtest. It works when more than one player is online on the same Forest floor;
-alone, offline and elsewhere the game is untouched. Damage, status and death still travel in the game's own messages, and a
+alone, offline and elsewhere the game is untouched. HP, status and death still travel in the game's own messages, and a
 hit still counts by the victim's own screen.
 
 - `seam/rtr_enemy_rules.hpp`: for each enemy one copy leads, that of the player it is after, so that player sees it
   without delay. The others put theirs where the leader says and drop the steps their own game gave it. The lead goes
   to the next player when the enemy changes its target (at most once a second), and is taken over when the leader leaves
   the floor or is silent for 2.5 seconds. Test without the game: `rtr_enemy_rules_check` (up to 1 second one way).
-- `seam/rtr_enemies.cpp`: the message, ten a second: place, heading, target and where it walks, 28 bytes an enemy. It
+- `seam/rtr_enemies.cpp`: the message, ten a second: place, heading, target, where it walks and
+  its attacks, 32 bytes an enemy. It
   uses number 6x9E, a camera shutter whose handler in the game is empty, with a mark of ours. A number the game does not
   have (6xD0) made newserv end the connection.
 - `override/find_nearest_visible_player.cpp` (Boomas, Rappies, Hildebears) and
@@ -263,8 +264,38 @@ Also run with it: ten pickups in Forest 1 at 40 ms each way (100 ms each), and a
 message, the host plays on). The cut came before both stood among the same enemies, so taking over from a lost leader is
 proven by the rules' test only.
 
-Not covered: Hildebears (none in the groups the check used), an enemy's attack starting at the same moment in both
-copies, three and four players in the real game (the rules alone were tested with three), other areas and bosses.
+### Attacks and hits (added the same day, after tovox's second playtest)
+
+tovox saw a Hildebear slide where it should leap, breathe fire in one window only, and hits that missed in one window and
+landed in the other. In the original game every copy decides an enemy's attacks, and throws a hit's dice, by itself.
+
+- The leader counts its enemy's attacks and names the one it chose; the word goes out at once. A follower's enemy starts
+  none by itself (`override/TObjControl_run_task.cpp`) but makes the leader's, with the same dice for what is left to
+  chance in it. It waits up to 0.4 seconds for a free moment, then drops it: waiting longer made every later one late.
+  While a Hildebear is in the air its own leap moves it, not the leader's word.
+- A player's attack on an enemy throws dice from the number of that player's attack, the same in every copy
+  (`override/TObjAction_roll_physical_accuracy.cpp`, `..._calc_distance_accuracy_penalty.cpp`,
+  `..._receive_physical_attack.cpp`). Techniques have no dice in their damage.
+- `two_copies.py --enemies 60 --hits` lets both players strike and compares attacks and hits; `--floor 2` has Hildebears.
+
+Measured on 2026-12-27 with two hidden copies in Forest 2, both players standing among the enemies and striking:
+
+| | original | no delay | 40 ms each way, 1% lost | 100 ms each way |
+|---|---|---|---|---|
+| Hildebear, distance, middle / 95 of 100 under | 70.0 / 203.1 | - | 1.9 / 11.9 | 2.5 / 11.6 |
+| Hildebear, attacks made in both | not counted | 14 of 14 | 29 of 29 | 12 of 13 |
+| other enemies, attacks made in both | not counted | 68 of 69 | 38 of 39 | 62 of 66 |
+| a player's hits and misses, the same in both | see below | none landed | 23 of 23 (9 misses) | 10 of 10 (3 misses) |
+
+A follower's enemy attacks about 60, 100 and 160 ms after the leader's. The enemies' evasion was raised for the last row,
+so that swings miss; with their own evasion some 60 more hits were all the same. No hit landed in the run of the
+original (the script's players only reach Boomas well), so what it looked like there is known from tovox's own clip: 8 and
+10, 17 and 19, MISS and 10. Hits seen by one copy only came before the later player had those enemies.
+
+tovox's playtest before this, 40 ms each way: the host picked up 41 items in 33 ms each, the friend 47 in 100 ms each.
+
+Not covered: the attacks of Savage and Barbarous Wolves and Mothmants (they choose in code of their own; their places are shared), whether an enemy's
+attack hits a player (by the victim's own screen, as before), three and four players in the real game (the rules alone were tested with three), other areas and bosses.
 
 ## Fixed pre:burst bugs
 

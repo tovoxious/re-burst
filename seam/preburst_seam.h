@@ -1517,9 +1517,20 @@ int preburst_rtr_enemy_receive(const void* message);
 int preburst_rtr_enemy_target(uint32_t entity, uint32_t* target);
 // The choice of an enemy that does not keep it in TObjEnemy::targetId.
 void preburst_rtr_enemy_picked(uint32_t entity, uint32_t target);
+// An enemy about to choose (TObjControl::run_task): 1 when it made the attack its leader's word told of, 0 when it must
+// not attack by itself, -1 when the game decides. The leader's own attacks go between begins and struck.
+int preburst_rtr_enemy_told(void* enemy);
+void preburst_rtr_enemy_begins(void* enemy);
+void preburst_rtr_enemy_struck(void* enemy);
+// The dice of a player's attack on an enemy, the same in every copy: 1 and a value from 0 to 1, or 0 for the game's own.
+enum { PREBURST_RTR_ROLL_HIT, PREBURST_RTR_ROLL_DAMAGE, PREBURST_RTR_ROLL_CRITICAL, PREBURST_RTR_ROLLS };
+int preburst_rtr_roll(uint32_t enemy, uint32_t attacker, int kind, float* value);
+// A player's attack message (6x43 to 6x45) as it goes out or comes in: it starts new dice.
+void preburst_rtr_attack_seen(const void* message);
+void preburst_rtr_hit_note(uint32_t enemy, uint32_t attacker, int result); // for the check
 void preburst_rtr_enemies_poll(void);
 void preburst_rtr_enemies_off(void);
-void preburst_rtr_enemy_check_start(int updates);
+void preburst_rtr_enemy_check_start(int updates, int floor, int hits);
 // The floor the game stands on: the episode the menus chose (selected_episode, plus 1), the current floor and its area
 // (get_current_floor_area, area_initializer_dispatch_table's index); the game's updates since boot, counted by
 // preburst_floor_poll (actor_frame_tick starts again at each area's load), at the ask, and at the first update after it

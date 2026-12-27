@@ -1951,6 +1951,45 @@
       "unit": "psov3/pso/quest/TOInfo"
     },
     {
+      "address": ".text:0x80015DE8",
+      "begin": 49064,
+      "blob": "42f65ca3d1a088aeccf795df347172a31d687992",
+      "end": 50370,
+      "file": "override/TObjAction_calc_distance_accuracy_penalty.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/object/base/TObjAction.cpp",
+      "symbol": "calc_distance_accuracy_penalty__10TObjActionFP10TObjActionP13CollisionBodyPC3Vecf",
+      "text_sha256": "ea5062d9e8ee9de119a922e45c1d92edb4125015ea5cf80760e7285a8f843fe4",
+      "unit": "psov3/pso/object/base/TObjAction"
+    },
+    {
+      "address": ".text:0x80014108",
+      "begin": 65156,
+      "blob": "42f65ca3d1a088aeccf795df347172a31d687992",
+      "end": 70118,
+      "file": "override/TObjAction_receive_physical_attack.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/object/base/TObjAction.cpp",
+      "symbol": "receive_physical_attack__10TObjActionFP10TObjActionf",
+      "text_sha256": "2174d3763c616e67ca627c43598f108f25d288e7b679026fdc35da0a79510b62",
+      "unit": "psov3/pso/object/base/TObjAction"
+    },
+    {
+      "address": ".text:0x800162E0",
+      "begin": 46240,
+      "blob": "42f65ca3d1a088aeccf795df347172a31d687992",
+      "end": 46812,
+      "file": "override/TObjAction_roll_physical_accuracy.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/object/base/TObjAction.cpp",
+      "symbol": "roll_physical_accuracy__10TObjActionFP10TObjActionlf",
+      "text_sha256": "34c57ae33c7ab3b3e429a0b256878e8ec0837ebd7cb72e17393767385f0c39a9",
+      "unit": "psov3/pso/object/base/TObjAction"
+    },
+    {
       "address": ".text:0x8019C05C",
       "begin": 28054,
       "blob": "87799921dda346d118080970ca6a21dfc32c3a43",
@@ -2092,6 +2131,19 @@
       "symbol": "update_object_view_visibility__16TObjContainerIdoFff",
       "text_sha256": "c441a6fa61c92e08d41c2301549988af767f21e8675bd1eb29ae2b215b1b67ec",
       "unit": "psov3/pso/object/container/TObjContainerIdo"
+    },
+    {
+      "address": ".text:0x800F5EE0",
+      "begin": 24977,
+      "blob": "cfe223cfdc949be25a11608b0e90597aaee5eb46",
+      "end": 27640,
+      "file": "override/TObjControl_run_task.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/object/TObjControl.cpp",
+      "symbol": "run_task__11TObjControlFv",
+      "text_sha256": "d6e3fd5a1c768dc27ce749ef073306406aa3cbaa304aebbb473ec5c6bd222626",
+      "unit": "psov3/pso/object/TObjControl"
     },
     {
       "address": ".text:0x8004E068",
