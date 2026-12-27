@@ -220,6 +220,14 @@ the touch to the item:
   START leads to the title. It does not close by itself for two minutes.
 - Not measured yet: two homes, and the address service, which was only played by a stand-in on this PC (Task 8).
 
+### tovox's playtest (2026-12-27, no added delay)
+
+Both windows met in one room and fought in Forest 1. The host took one item, in 33 ms, the friend none. Found: enemies
+stand in different places in the two windows. Cause, from the code: `TObjEneZako` (Booma family) picks its target and its
+steps in each copy, from that copy's own clock and random numbers. No message carries an ordinary enemy's place;
+`EnemyStateRecord` holds damage and status only. The link sent nothing twice and pre:burst does not override this code, so
+the original game does the same. A fix is new work, proposed for stage 3 in the design.
+
 ## Fixed pre:burst bugs
 
 - The bank's meseta was blank (found by tovox, 2026-12-26). `TWindowDeposit::set_meseta` wrote the balance at the console's
