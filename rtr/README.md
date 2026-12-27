@@ -11,7 +11,7 @@ No game files are ever committed. Packages made from a disc live outside the rep
 | pso-decomp | `decomp/` | `f6105a0e168564716390be6d03b651ec9d7ebe92` |
 | sonarlib, `staging` | `..\rtr-pc-sonarlib` | `5d32c6ba0885cce87b45c624e70418d40af7164b` |
 
-Always build with `SONARLIB_DIR` set. Without it the build takes whatever sonarlib release is newest that day.
+The build takes the checkout in `../rtr-pc-sonarlib` by itself (our lines in `CMakeLists.txt`), or the one in `SONARLIB_DIR`.
 The newest release on 2026-12-26, v0.4.0, does not build this pre:burst: `seam/camera_mouse.cpp` needs
 `sl_window_set_pointer_hook`, which was only on sonarlib's `staging` branch.
 
@@ -226,7 +226,45 @@ Both windows met in one room and fought in Forest 1. The host took one item, in 
 stand in different places in the two windows. Cause, from the code: `TObjEneZako` (Booma family) picks its target and its
 steps in each copy, from that copy's own clock and random numbers. No message carries an ordinary enemy's place;
 `EnemyStateRecord` holds damage and status only. The link sent nothing twice and pre:burst does not override this code, so
-the original game does the same. A fix is new work, proposed for stage 3 in the design.
+the original game does the same. Fixed the same day, next section.
+
+## Enemies in the same place (2026-12-27, a test, Forest only)
+
+tovox asked for this before the next playtest. It works when more than one player is online on the same Forest floor;
+alone, offline and elsewhere the game is untouched. Damage, status and death still travel in the game's own messages, and a
+hit still counts by the victim's own screen.
+
+- `seam/rtr_enemy_rules.hpp`: for each enemy one copy leads, that of the player it is after, so that player sees it
+  without delay. The others put theirs where the leader says and drop the steps their own game gave it. The lead goes
+  to the next player when the enemy changes its target (at most once a second), and is taken over when the leader leaves
+  the floor or is silent for 2.5 seconds. Test without the game: `rtr_enemy_rules_check` (up to 1 second one way).
+- `seam/rtr_enemies.cpp`: the message, ten a second: place, heading, target and where it walks, 28 bytes an enemy. It
+  uses number 6x9E, a camera shutter whose handler in the game is empty, with a mark of ours. A number the game does not
+  have (6xD0) made newserv end the connection.
+- `override/find_nearest_visible_player.cpp` (Boomas, Rappies, Hildebears) and
+  `override/TObjEneDD_enemy_find_nearest_player_in_range.cpp` (wolves, Mothmants): a follower's enemy goes after the
+  leader's choice. `override/recv_pso_data_buf.cpp` takes the message out before the game's table.
+- `--rtr-enemies-off` leaves the original behavior. `two_copies.py --enemies 110` compares every kind in Forest 1.
+
+Measured with two hidden copies, the second reaching each group 5 seconds late. Distance between the same enemy in both
+copies at the same moment, in the game's units (a Booma walks about 0.5 an update). Middle / 95 of 100 under:
+
+| | original | no delay | 40 ms each way, 1% lost | 100 ms each way |
+|---|---|---|---|---|
+| all | 25.2 / 97.2 | 1.0 / 3.8 | 1.1 / 11.6 | 2.5 / 7.0 |
+| Booma | 13.8 / 34.7 | 0.9 / 5.6 | 1.4 / 10.0 | 2.4 / 6.6 |
+| Savage Wolf | 47.9 / 83.9 | 0.7 / 3.6 | 0.6 / 3.6 | 3.0 / 7.7 |
+| Mothmant | 37.2 / 72.8 | 2.0 / 3.9 | 5.3 / 38.1 | 4.0 / 7.4 |
+
+The runs did not all meet the same groups for the same time, so small differences between columns mean nothing. Single
+moments are farther apart (up to 50), mostly when an enemy changes hands or a Mothmant darts after a lost message.
+
+Also run with it: ten pickups in Forest 1 at 40 ms each way (100 ms each), and a cut line (the friend gets the game's
+message, the host plays on). The cut came before both stood among the same enemies, so taking over from a lost leader is
+proven by the rules' test only.
+
+Not covered: Hildebears (none in the groups the check used), an enemy's attack starting at the same moment in both
+copies, three and four players in the real game (the rules alone were tested with three), other areas and bosses.
 
 ## Fixed pre:burst bugs
 

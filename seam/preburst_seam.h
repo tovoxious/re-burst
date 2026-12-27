@@ -1510,6 +1510,16 @@ void preburst_rtr_pickup_answered(uint32_t client, uint32_t item);
 // one is given, and there its player drops an item and takes it, n times.
 void preburst_rtr_pickup_check_start(int times, int floor);
 void preburst_rtr_pickup_check_poll(void);
+// Enemies in the same place for everyone in a room (seam/rtr_enemies.cpp). A message is ours when receive says 1;
+// target says 1 when another copy leads the enemy, and gives the player it is after, 0xFF for nobody. --rtr-enemies-off
+// leaves them to each copy, as the original does; --rtr-enemy-check <updates> prints them for a test with two copies.
+int preburst_rtr_enemy_receive(const void* message);
+int preburst_rtr_enemy_target(uint32_t entity, uint32_t* target);
+// The choice of an enemy that does not keep it in TObjEnemy::targetId.
+void preburst_rtr_enemy_picked(uint32_t entity, uint32_t target);
+void preburst_rtr_enemies_poll(void);
+void preburst_rtr_enemies_off(void);
+void preburst_rtr_enemy_check_start(int updates);
 // The floor the game stands on: the episode the menus chose (selected_episode, plus 1), the current floor and its area
 // (get_current_floor_area, area_initializer_dispatch_table's index); the game's updates since boot, counted by
 // preburst_floor_poll (actor_frame_tick starts again at each area's load), at the ask, and at the first update after it

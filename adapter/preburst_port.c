@@ -393,7 +393,8 @@ static int usage_error(void) {
     fputs("usage: preburst_port --package <file> [--headless (--ticks <n> | --replay <recording> [--ticks <n>])\n"
           "                                  [--input-script <script>] [--rtr-report <file>] [--rtr-packs-check | "
           "--rtr-packs-gift]\n"
-          "                                  [--rtr-pickup-check <times>[:<floor>]]\n"
+          "                                  [--rtr-pickup-check <times>[:<floor>]] [--rtr-enemies-off]\n"
+          "                                  [--rtr-enemy-check <updates>]\n"
           "                                  [--start-floor <episode>:<floor> [--rooms | --fights\n"
           "                                     [--fights-level <level>] [--fights-limit <updates>]\n"
           "                                     [--fights-exit]]]\n"
@@ -1742,6 +1743,13 @@ int main(int argc, char** argv) {
             if (sscanf(argv[++i], "%d:%d", &times, &floor) < 1 || times <= 0 || floor < 0 || floor > 10)
                 return usage_error();
             preburst_rtr_pickup_check_start(times, floor);
+        } else if (strcmp(argv[i], "--rtr-enemies-off") == 0) {
+            preburst_rtr_enemies_off();
+        } else if (strcmp(argv[i], "--rtr-enemy-check") == 0 && i + 1 < argc) {
+            const int updates = atoi(argv[++i]);
+            if (updates <= 0)
+                return usage_error();
+            preburst_rtr_enemy_check_start(updates);
         } else if (strcmp(argv[i], "--rooms") == 0) {
             rooms_pass = 1;
         } else if (strcmp(argv[i], "--fights") == 0) {

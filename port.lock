@@ -2146,6 +2146,19 @@
       "unit": "psov3/pso/enemy/mericarol/TObjEneBm9Mericarol"
     },
     {
+      "address": ".text:0x800BB664",
+      "begin": 8108,
+      "blob": "dd623312b2fb9eb7b30002669c9528bb626982b4",
+      "end": 8237,
+      "file": "override/TObjEneDD_enemy_find_nearest_player_in_range.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/enemy/dd/TObjEneDD.cpp",
+      "symbol": "enemy_find_nearest_player_in_range__9TObjEneDDFf",
+      "text_sha256": "79c3be9001f81d85ba44a3b8dcfb98e0bfaf91455d3d7aa253d293d6781cd190",
+      "unit": "psov3/pso/enemy/dd/TObjEneDD"
+    },
+    {
       "address": ".text:0x800A7CA4",
       "begin": 5999,
       "blob": "8d058ac8aa08e7476292041ac6a8fe8a34f8d4a3",
@@ -4928,6 +4941,19 @@
       "unit": "psov3/MatrixStack"
     },
     {
+      "address": ".text:0x800115C4",
+      "begin": 103499,
+      "blob": "42f65ca3d1a088aeccf795df347172a31d687992",
+      "end": 104584,
+      "file": "override/find_nearest_visible_player.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/object/base/TObjAction.cpp",
+      "symbol": "find_nearest_visible_player__FP10TObjActionP3Vecf",
+      "text_sha256": "e79b1fd5cfc3c5c5e6c18695aa824a05b4fcb5eecc9a109f4d2d2261f369dde8",
+      "unit": "psov3/pso/object/base/TObjAction"
+    },
+    {
       "address": ".text:0x80143D14",
       "begin": 590,
       "blob": "07e4fddaf653981c9392486f63c21c51fcb9f836",
@@ -6226,6 +6252,19 @@
       "symbol": "read_ninja_chunk__FPCUcPUlPUlPvPUl",
       "text_sha256": "f1bb55a7e24108d76baa98def589eb19218e6aaba47bb900d99eb83cb344c048",
       "unit": "psov3/pso/render/ScreenSpriteDraw"
+    },
+    {
+      "address": ".text:0x801E405C",
+      "begin": 20873,
+      "blob": "c395e1e569281975664be175be81d8de04aa1449",
+      "end": 22290,
+      "file": "override/recv_pso_data_buf.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/network/TGameProtocol.cpp",
+      "symbol": "recv_pso_data_buf__FPUcUl",
+      "text_sha256": "69f4f6ca27cb4ac9d9528bce0b4a98f52e34cc87ccbceb2c95b1256c51409276",
+      "unit": "psov3/pso/network/TGameProtocol"
     },
     {
       "address": ".text:0x8029F5B0",

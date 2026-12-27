@@ -17,6 +17,12 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 find_package(Python3 3.11 COMPONENTS Interpreter REQUIRED)
 
 set(SONARLIB_DIR "" CACHE PATH "A sonarlib checkout to build against instead of the pinned commit (empty: fetch it)")
+# Return to Ragol needs its own sonarlib, the checkout next to this one. Without this, a command run with no SONARLIB_DIR
+# would fetch the public one, which cannot build ours.
+if(NOT SONARLIB_DIR AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../rtr-pc-sonarlib/CMakeLists.txt")
+    file(REAL_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../rtr-pc-sonarlib" _rtr_sonarlib)
+    set(SONARLIB_DIR "${_rtr_sonarlib}" CACHE PATH "" FORCE)
+endif()
 set(FETCHCONTENT_SOURCE_DIR_SONARLIB "${SONARLIB_DIR}" CACHE PATH "" FORCE)
 
 option(PREBURST_DREAMCAST
@@ -277,7 +283,8 @@ add_library(preburst_players OBJECT seam/player.cpp seam/floor.cpp seam/texlist.
             seam/online_scenes.cpp seam/online_split.cpp seam/online_ui.cpp seam/coop_seat.cpp seam/card_ui.cpp
             seam/keyboard.cpp seam/chat_bar.cpp seam/camera_mouse.cpp seam/movie.cpp
             seam/rtr_report.cpp seam/rtr_packs.cpp seam/rtr_packs_check.cpp
-            seam/rtr_pickup.cpp)
+            seam/rtr_pickup.cpp
+            seam/rtr_enemies.cpp)
 preburst_port_includes(preburst_players)
 # The game's headers declare its main, which these units take under the game's units' name for it (above).
 target_compile_definitions(preburst_players PRIVATE main=preburst_game_main)
@@ -1457,6 +1464,10 @@ foreach(name IN ITEMS plLbdy00 plLhed00 plLhai01 plLcap01)
     set_tests_properties(rtr_smooth_check_${name} PROPERTIES SKIP_RETURN_CODE 77)
 endforeach()
 set_tests_properties(rtr_smooth_check PROPERTIES SKIP_RETURN_CODE 77)
+# Who moves an enemy in a room (seam/rtr_enemy_rules.hpp), played without the game.
+add_executable(rtr_enemy_rules_check rtr/tools/enemy_rules_check.cpp)
+target_compile_features(rtr_enemy_rules_check PRIVATE cxx_std_20)
+add_test(NAME rtr_enemy_rules_check COMMAND rtr_enemy_rules_check)
 # The co-op test's link between two homes (rtr/link/link.hpp), a program of its own that knows nothing of the game. Its
 # tests are rtr/link/tests/link_test.py, on 127.0.0.1.
 if(WIN32)

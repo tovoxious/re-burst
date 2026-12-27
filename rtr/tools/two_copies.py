@@ -49,7 +49,7 @@ def script(friend, cut):
 
 
 class Copy:
-    def __init__(self, name, out, package, server, ticks, forest, pickups, cut):
+    def __init__(self, name, out, package, server, ticks, forest, pickups, cut, extra):
         self.name, self.log_path = name, os.path.join(out, name + ".log")
         presses_path = os.path.join(out, name + ".txt")
         with open(presses_path, "w", encoding="utf-8") as file:
@@ -59,6 +59,7 @@ class Copy:
         command = [os.path.join(REPO, "build", "preburst_port.exe"), "--package", package, "--headless", "--network",
                    "--user-dir", user, "--ticks", str(ticks), "--input-script", presses_path, "--set",
                    "port.online.server=" + server]
+        command += extra
         if pickups:
             command += ["--rtr-pickup-check", f"{pickups}:{1 if forest else 0}"]
         with open(self.log_path, "w", encoding="utf-8") as log:
@@ -68,6 +69,48 @@ class Copy:
     def log(self):
         with open(self.log_path, encoding="utf-8", errors="replace") as file:
             return file.read()
+
+
+def compare_enemies(logs):
+    """How far apart the same enemy stands in the two copies at the same moment, and whether both see the same target.
+    The first two seconds of each enemy are left out: the second copy has not heard of it yet."""
+    seen = []
+    for text in logs:
+        rows = {}
+        for ms, enemy, x, z, target, kind in re.findall(
+                r"^rtr_enemy: (\d+) (\w+) (\S+) \S+ (\S+) target (-?\d+) leader -?\d+ (.*?)\s*$", text, re.M):
+            rows.setdefault((kind, enemy), []).append((int(ms), float(x), float(z), int(target)))
+        seen.append(rows)
+    gaps, same = {}, 0
+    for key, friends in seen[1].items():
+        hosts = seen[0].get(key, [])
+        for ms, x, z, target in friends:
+            # The host's place at that very moment, between its two prints around it.
+            after = next((i for i, row in enumerate(hosts) if row[0] >= ms), 0)
+            if after == 0 or hosts[after][0] - hosts[after - 1][0] > 400 or \
+                    ms < max(friends[0][0], hosts[0][0]) + 2000:
+                continue
+            a, b = hosts[after - 1], hosts[after]
+            part = (ms - a[0]) / max(1, b[0] - a[0])
+            there = [a[i] + (b[i] - a[i]) * part for i in (1, 2)]
+            gaps.setdefault(key[0], []).append(((there[0] - x) ** 2 + (there[1] - z) ** 2) ** 0.5)
+            same += target in (a[3], b[3])
+    if not gaps:
+        print("enemies: nothing to compare")
+        return False
+
+    def show(name, values):
+        values = sorted(values)
+        most = values[len(values) * 95 // 100]
+        print(f"enemies: {name}: compared {len(values)} times, apart: middle {values[len(values) // 2]:.1f}, "
+              f"95 of 100 under {most:.1f}, most {values[-1]:.1f}")
+        return most
+    for kind, values in sorted(gaps.items()):
+        show(kind, values)
+    every = [value for values in gaps.values() for value in values]
+    most = show("all", every)
+    print(f"enemies: same target {100 * same // len(every)}%")
+    return most < 15
 
 
 def start_link(out, role, *options):
@@ -88,13 +131,17 @@ def main():
     parser.add_argument("--package", default=os.path.join(RUN, "link.pkg"))
     parser.add_argument("--forest", action="store_true")
     parser.add_argument("--pickups", type=int, default=0)
+    parser.add_argument("--enemies", type=int, default=0, help="compare the first enemies of Forest 1 for so many seconds")
+    parser.add_argument("--enemies-off", action="store_true", help="each copy moves them by itself, as in the original")
     parser.add_argument("--ticks", type=int)
     args = parser.parse_args()
     if args.forest and not args.pickups:
         parser.error("--forest goes with --pickups")
     os.makedirs(args.out)
     retraces = FRIEND_AT_COUNTER + (CUT + AFTER_CUT - FRIEND_AT_COUNTER if args.cut else 2400 if args.forest else 1400)
-    ticks = args.ticks or retraces // 2 + args.pickups * 180
+    ticks = args.ticks or retraces // 2 + args.pickups * 180 + (args.enemies * 30 + 900 if args.enemies else 0)
+    extra = ["--rtr-enemy-check", str(args.enemies * 30)] if args.enemies else []
+    extra += ["--rtr-enemies-off"] if args.enemies_off else []
     host_server = f"127.0.0.1:{args.base_port}"
     friend_server = f"127.0.0.1:{args.base_port + 1}" if args.link else host_server
     copies, links = [], []
@@ -106,7 +153,7 @@ def main():
                 links = [start_link(args.out, "host", "--server", host_server, "--udp", udp, *both),
                          start_link(args.out, "join", "--listen", friend_server, "--udp", "127.0.0.1:0", "--peer", udp, *both)]
             for name, server in ("host", host_server), ("friend", friend_server):
-                copies.append(Copy(name, args.out, args.package, server, ticks, args.forest, args.pickups, args.cut))
+                copies.append(Copy(name, args.out, args.package, server, ticks, args.forest, args.pickups, args.cut, extra))
             started = time.monotonic()
             while any(copy.process.poll() is None for copy in copies):
                 time.sleep(0.5)
@@ -134,6 +181,8 @@ def main():
             if times:
                 print(f"   pickups {len(times)}: middle {statistics.median(times):.0f} ms, {min(times):.0f} to "
                       f"{max(times):.0f}  {' '.join(f'{value:.0f}' for value in times)}")
+    if args.enemies:
+        good &= compare_enemies([copy.log() for copy in copies])
     return 0 if good else 1
 
 

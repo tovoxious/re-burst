@@ -24,6 +24,7 @@ void main(void) {
             preburst_rtr_report_poll();
             preburst_rtr_packs_check_poll();
             preburst_rtr_pickup_check_poll();
+            preburst_rtr_enemies_poll();
         }
         fn = main_phase_table[main_phase_state.cur].exit;
         if (fn != NULL) {
