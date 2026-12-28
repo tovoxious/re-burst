@@ -41,10 +41,12 @@ struct Word {
     Place at;
     float to_x, to_z; // where it walks
     uint8_t strikes;  // counts its attacks; a new number starts one
-    uint8_t attack;   // which one, for an enemy that chooses
-    int8_t sequence;  // and where in its row of attacks it is
-    uint8_t unused;
+    uint8_t attack;   // which one, for an enemy that chooses; a wolf's mode
+    int8_t sequence;  // and where in its row of attacks it is; the part of a wolf's mode
+    uint8_t flags;
 };
+constexpr uint8_t flees = 1;    // a Rappy that runs off, for everyone
+constexpr uint8_t own_move = 2; // it jumps or falls: its place is not to be followed now
 static_assert(sizeof(Word) == 32);
 
 inline bool later(uint16_t a, uint16_t b) { return static_cast<int16_t>(a - b) > 0; }
@@ -136,6 +138,21 @@ struct Enemy {
         counted = true;
         heard = false;
         return true;
+    }
+
+    // Something happened to this copy's enemy that the others have to hear of: it leads from now on.
+    void take(int me) {
+        if (leader != me) {
+            leader = me;
+            ++term;
+            led = 0;
+            silent = 0;
+            due = false;
+            counted = true;
+            heard = false;
+            was_placed = false;
+        }
+        struck = true;
     }
 
     // The leader's enemy attacks: the word of it goes out in this update.

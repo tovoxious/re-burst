@@ -16,7 +16,9 @@
 #include "pso/enemy/EnemyRtIndex.h"
 #include "pso/enemy/TObjEnemy.h"
 #include "pso/enemy/beast/TObjEneZako.h"
+#include "pso/enemy/lappy/TObjEneLappy.h"
 #include "pso/enemy/moja/TObjEneMoja.h"
+#include "pso/enemy/wolf/TObjEneBm5Wolf.h"
 #include "pso/map/FloorArea.h"
 #include "pso/map/FloorMapSelection.h"
 #include "pso/map/FloorPopulation.h"
@@ -78,6 +80,8 @@ struct Known {
     bool seen;
     int picked = nobody;
     bool controlled = false; // TObjControl::run_task chooses for it
+    s32 mode = -1;           // a wolf's in its last update
+    bool fled = false;       // a Rappy that runs off
 };
 std::map<u16, Known> known;
 bool off;
@@ -105,11 +109,34 @@ TObjEneMoja* hildebear(TObjEnemy* enemy) {
                : nullptr;
 }
 
+TObjEneLappy* rappy(TObjEnemy* enemy) {
+    return enemy->rt_index == RT_INDEX_RAG_RAPPY || enemy->rt_index == RT_INDEX_AL_RAPPY
+               ? static_cast<TObjEneLappy*>(enemy)
+               : nullptr;
+}
+
+TObjEneBm5Wolf* wolf(TObjEnemy* enemy) {
+    return enemy->rt_index == RT_INDEX_SAVAGE_WOLF || enemy->rt_index == RT_INDEX_BARBAROUS_WOLF
+               ? static_cast<TObjEneBm5Wolf*>(enemy)
+               : nullptr;
+}
+
+bool runs_off(TObjEnemy* enemy) { return rappy(enemy) != nullptr && (rappy(enemy)->lappy_flags & LAPPY_FLEEING) != 0; }
+
+// A wolf that jumps into sight, or a Rappy that waits in the sky or falls from it.
+bool arrives(TObjEnemy* enemy) {
+    if (TObjEneLappy* const bird = rappy(enemy))
+        return (bird->lappy_flags & LAPPY_FALLING) != 0;
+    return wolf(enemy) != nullptr &&
+           (enemy->mode == TObjEneBm5Wolf::MODE_ANCHOR || enemy->mode == TObjEneBm5Wolf::MODE_APPEARING);
+}
+
 // It flies through the air by a move of its own, too fast to be led along.
 bool leaps(TObjEnemy* enemy) {
-    return hildebear(enemy) != nullptr && enemy->phase < TObjEneMoja::ATTACK_JUMP_PHASE_LAND &&
-           (enemy->mode == TObjEneMoja::MODE_APPEARANCE_JUMP ||
-            enemy->mode == TObjEneMoja::MODE_APPEARANCE_DROP_UNUSED || enemy->mode == TObjEneMoja::MODE_ATTACK_JUMP);
+    return arrives(enemy) ||
+           (hildebear(enemy) != nullptr && enemy->phase < TObjEneMoja::ATTACK_JUMP_PHASE_LAND &&
+            (enemy->mode == TObjEneMoja::MODE_APPEARANCE_JUMP ||
+             enemy->mode == TObjEneMoja::MODE_APPEARANCE_DROP_UNUSED || enemy->mode == TObjEneMoja::MODE_ATTACK_JUMP));
 }
 
 // The same choices after the same attack: the enemy's own dice start again from its number.
@@ -173,7 +200,9 @@ void send(const std::vector<Word>& words) {
 }
 
 void follow(TObjEnemy* enemy, Enemy& rules) {
-    if (leaps(enemy)) {
+    // One that ran off is gone in the leader's copy when the words end: it runs on by itself.
+    if (leaps(enemy) || (rules.word.flags & rtr_enemies::own_move) != 0 ||
+        (runs_off(enemy) && rules.silent > rtr_enemies::most_ahead)) {
         rules.was_placed = false;
         return;
     }
@@ -185,12 +214,73 @@ void follow(TObjEnemy* enemy, Enemy& rules) {
     if (rules.silent != 1)
         return;
     enemy->targetId = rules.target == nobody ? NO_ENTITY_ID : static_cast<u16>(rules.target);
+    if (TObjEneBm5Wolf* const one = wolf(enemy)) {
+        if (one->mode == TObjEneBm5Wolf::MODE_ROAMING) { // in the others it goes by its target
+            one->destination.x = rules.word.to_x;
+            one->destination.z = rules.word.to_z;
+        }
+        return;
+    }
     enemy->move_destination.x = rules.word.to_x;
     enemy->move_destination.z = rules.word.to_z;
 }
 
+// A Rappy that ran off in another copy does so here, also when it still lies here or was not hit at all.
+void run_off(const Word& word) {
+    TObjEnemy* enemy = nullptr;
+    for (s32 i = registered_player_count; i < registered_player_count + registered_enemy_count; ++i) {
+        if (entity_table[i] != nullptr && entity_table[i]->get_entity_id() == word.enemy)
+            enemy = static_cast<TObjEnemy*>(entity_table[i]);
+    }
+    if (enemy == nullptr || rappy(enemy) == nullptr || runs_off(enemy))
+        return;
+    TObjEneLappy* const bird = rappy(enemy);
+    const bool lay = (bird->actorFlags & ACTOR_FLAG_DEAD) != 0;
+    bird->cancel_appearance();
+    bird->actorFlags &= ~attacking;
+    bird->start_fleeing();
+    bird->referenceHp = bird->hp;
+    bird->requested_action = lay ? 9 : 4; // the game's own, for one that gets up and one that was hit
+    bird->flee_heading = static_cast<s16>(word.heading);
+}
+
+Word word_of(u16 id, TObjEnemy* enemy, const Enemy& rules) {
+    Word word{id,
+              rules.term,
+              static_cast<u8>(rules.leader),
+              static_cast<u8>(rules.target),
+              static_cast<u16>(enemy->rotation.y),
+              {enemy->position.x, enemy->position.y, enemy->position.z},
+              enemy->move_destination.x,
+              enemy->move_destination.z,
+              rules.strikes,
+              0,
+              0,
+              0};
+    if (arrives(enemy))
+        word.flags |= rtr_enemies::own_move;
+    if (TObjEneMoja* const bear = hildebear(enemy)) {
+        word.attack = static_cast<u8>(bear->attack);
+        word.sequence = static_cast<s8>(bear->attackSequence);
+    } else if (TObjEneBm5Wolf* const one = wolf(enemy)) {
+        word.to_x = one->destination.x;
+        word.to_z = one->destination.z;
+        word.attack = static_cast<u8>(one->mode);
+        word.sequence = one->mode == TObjEneBm5Wolf::MODE_CIRCLING ? static_cast<s8>(one->target_heading < 0 ? -1 : 1)
+                        : one->mode == TObjEneBm5Wolf::MODE_ROAMING || one->mode == TObjEneBm5Wolf::MODE_REPOSITIONING
+                            ? static_cast<s8>(one->substate)
+                            : 0;
+    } else if (runs_off(enemy)) {
+        word.flags |= rtr_enemies::flees;
+        if (rappy(enemy)->move_phase != TObjEneLappy::MOVE_PHASE_FLEE)
+            word.heading = static_cast<u16>(rappy(enemy)->flee_heading);
+    }
+    return word;
+}
+
 long long clock_ms() {
-    const auto now = std::chrono::system_clock::now().time_since_epoch();
+    // The PC's own running time, the same for both copies. The wall clock may be set back in the middle of a run.
+    const auto now = std::chrono::steady_clock::now().time_since_epoch();
     return std::chrono::duration_cast<std::chrono::milliseconds>(now).count();
 }
 
@@ -204,6 +294,7 @@ constexpr int log_every = 5;
 int check_for;
 int check_floor = 1;
 bool check_hits;
+bool check_flight;
 int counted;
 std::vector<Vec> places;
 
@@ -277,6 +368,22 @@ void face_nearest(TObjPlayer* player) {
     player->position.z = nearest->position.z - 14.0f * cos(heading);
 }
 
+// A hit from more than 100 away makes a Rappy flee at once. Each copy measures that by itself: here only the host's
+// says it is so far.
+void hit_from_afar(TObjPlayer* player) {
+    each_enemy([player](u16 id, TObjEnemy* enemy) {
+        if (rappy(enemy) == nullptr)
+            return;
+        const Vec stood = player->position;
+        player->position = enemy->position;
+        player->position.x += 110.0f;
+        enemy->attacker_id = static_cast<u16>(local_client_id);
+        enemy->run_hit_reaction();
+        player->position = stood;
+        std::printf("rtr_flight: %04X mode %d\n", id, enemy->mode);
+    });
+}
+
 void check() {
     TObjPlayer* const player =
         TLobby::protocol_instance != nullptr && get_current_floor_area() != AREA_LOBBY && is_area_change_pending() == 0
@@ -326,6 +433,8 @@ void check() {
         if (was != player->mode)
             std::printf("rtr_player: %d mode %d\n", since, was = player->mode);
     }
+    if (check_flight && local_client_id == 0 && since == one_group / 2)
+        hit_from_afar(player);
     if (since % log_every != 0)
         return;
     if (check_hits)
@@ -339,6 +448,7 @@ void check() {
                         ? enemy->targetId
                         : (found == known.end() || found->second.picked == nobody ? -1 : found->second.picked),
                     found == known.end() ? -1 : found->second.rules.leader, enemy->get_name());
+        std::printf("rtr_anim: %lld %04X %d %d\n", ms, id, enemy->requested_action, enemy->mode);
     });
     std::fflush(stdout);
 }
@@ -350,7 +460,8 @@ extern "C" void preburst_rtr_enemies_off(void) { off = true; }
 extern "C" void preburst_rtr_enemy_check_start(int updates_long, int floor, int hits) {
     check_for = updates_long;
     check_floor = floor;
-    check_hits = hits != 0;
+    check_hits = hits == 1;
+    check_flight = hits == 2;
 }
 
 extern "C" int preburst_rtr_enemy_receive(const void* data) {
@@ -365,6 +476,8 @@ extern "C" int preburst_rtr_enemy_receive(const void* data) {
         attacks[message.header.client_id] = message.attacks;
     for (int i = 0; i < message.count; ++i) {
         const Word& word = message.words[i];
+        if ((word.flags & rtr_enemies::flees) != 0 && word.leader == message.header.client_id)
+            run_off(word);
         const auto found = known.find(word.enemy);
         if (found == known.end() || word.leader >= CLIENT_SLOT_COUNT || !number(word.at.x) || !number(word.at.y) ||
             !number(word.at.z) || !number(word.to_x) || !number(word.to_z))
@@ -447,6 +560,102 @@ extern "C" void preburst_rtr_enemy_struck(void* object) {
     strike_note(enemy, one->rules, "leads");
 }
 
+extern "C" int preburst_rtr_enemy_mode_told(void* object) {
+    using Wolf = TObjEneBm5Wolf;
+    TObjEnemy* const enemy = static_cast<TObjEnemy*>(static_cast<TObjAction*>(object));
+    Wolf* const one = wolf(enemy);
+    Known* const about = one != nullptr && in_room() ? known_of(enemy) : nullptr;
+    if (about == nullptr || !about->rules.follows(local_client_id) || !about->rules.heard)
+        return 0;
+    switch (one->mode) {
+    case Wolf::MODE_ANCHOR: // these come from what happens to it, and that every copy sees
+    case Wolf::MODE_APPEARING:
+    case Wolf::MODE_PACK_REACTION:
+    case Wolf::MODE_HURT:
+    case Wolf::MODE_DYING:
+    case Wolf::MODE_DESPAWN: return 0;
+    default: break;
+    }
+    Enemy& rules = about->rules;
+    TObjPlayer* const player = rules.target < CLIENT_SLOT_COUNT ? get_player_by_client_id(rules.target) : nullptr;
+    if (player != nullptr && player->get_floor() == get_current_floor())
+        one->enemy_set_target_id(player->entity_id);
+    else
+        one->enemy_clear_target();
+    if (rules.due && one->mode != Wolf::MODE_LUNGE) {
+        rules.due = false;
+        one->rotation.y = static_cast<s16>(rules.word.heading);
+        one->transition_enemy_state(Wolf::MODE_LUNGE);
+        same_dice(enemy, rules.strikes);
+        strike_note(enemy, rules, "follows");
+        return 1;
+    }
+    const s32 mode = rules.word.attack;
+    switch (mode) {
+    case Wolf::MODE_SLEEPING:
+    case Wolf::MODE_ALERTED:
+    case Wolf::MODE_STANDING:
+    case Wolf::MODE_HOWLING:
+    case Wolf::MODE_ROAMING:
+    case Wolf::MODE_CHASING:
+    case Wolf::MODE_FLANKING:
+    case Wolf::MODE_CIRCLING:
+    case Wolf::MODE_RETURNING:
+    case Wolf::MODE_REPOSITIONING:
+        if (one->mode != mode)
+            one->transition_enemy_state(mode);
+        break;
+    default: return 1; // it goes on with what it does
+    }
+    const int part = rules.word.sequence;
+    if (mode == Wolf::MODE_ROAMING) {
+        if (part == Wolf::ROAMING_SUBSTATE_REST) {
+            one->substate = Wolf::ROAMING_SUBSTATE_REST;
+            one->state_timer = 60;
+            one->requested_action = 0;
+        } else { // its steps as fast as it goes
+            const f32 pace = static_cast<f32>(std::hypot(rules.step.x, rules.step.z));
+            one->substate = Wolf::ROAMING_SUBSTATE_WALK;
+            one->state_timer = 0;
+            one->requested_action = 1;
+            one->current_speed = std::clamp(one->current_speed + (pace - one->current_speed) * 0.2f, 0.11f, 1.0f);
+            one->desired_speed = one->current_speed;
+        }
+    } else if (mode == Wolf::MODE_CIRCLING) {
+        if (one->random_phase != Wolf::CIRCLING_RANDOM_PHASE_START)
+            one->target_heading = part < 0 ? -1 : 1;
+    } else if (mode == Wolf::MODE_REPOSITIONING) {
+        constexpr s16 hop = 18; // its move, and still the one asked for when it is over
+        if (part != Wolf::REPOSITIONING_SUBSTATE_HOP) {
+            if (one->requested_action != hop)
+                one->substate = Wolf::REPOSITIONING_SUBSTATE_DONE;
+        } else if (one->requested_action != hop) {
+            one->substate = Wolf::REPOSITIONING_SUBSTATE_HOP;
+            one->requested_action = hop;
+            one->target_heading = static_cast<s16>(rules.word.heading);
+            const f32 heading = static_cast<f32>(one->target_heading) * 3.14159265f / 32768.0f;
+            one->destination_direction.x = sin(heading);
+            one->destination_direction.y = 0.0f;
+            one->destination_direction.z = cos(heading);
+        }
+    }
+    return 1;
+}
+
+extern "C" void preburst_rtr_enemy_mode_done(void* object) {
+    TObjEnemy* const enemy = static_cast<TObjEnemy*>(static_cast<TObjAction*>(object));
+    Known* const about = wolf(enemy) != nullptr && in_room() ? known_of(enemy) : nullptr;
+    if (about == nullptr)
+        return;
+    const s32 before = about->mode;
+    about->mode = enemy->mode;
+    if (enemy->mode != TObjEneBm5Wolf::MODE_LUNGE || before == enemy->mode || !about->rules.leads(local_client_id))
+        return;
+    about->rules.strike();
+    same_dice(enemy, about->rules.strikes);
+    strike_note(enemy, about->rules, "leads");
+}
+
 extern "C" void preburst_rtr_attack_seen(const void* data) {
     const G_ClientIDHeader& header = *static_cast<const G_ClientIDHeader*>(data);
     if (header.subcommand >= 0x43 && header.subcommand <= 0x45 && header.client_id < CLIENT_SLOT_COUNT) {
@@ -492,7 +701,23 @@ extern "C" void preburst_rtr_enemies_poll(void) {
             one = {enemy, {}, true};
         one.seen = true;
         const int wants = enemy->targetId < CLIENT_SLOT_COUNT ? enemy->targetId : one.picked;
-        const bool busy = one.controlled && (enemy->actorFlags & attacking) != 0;
+        if (TObjEneLappy* const bird = rappy(enemy)) {
+            // One that saw a player before its first idle moment has landed without its fall, and the game would lift
+            // it into the sky at a later one, where nobody sees it.
+            if ((bird->lappy_flags & LAPPY_FALLING) == 0)
+                bird->lappy_flags &= ~LAPPY_DROP_IN;
+            // One that struck on its way home goes on after the player without its walk (run_move_action knows no
+            // action for IDLE_RETURN_HOME).
+            if (bird->mode == TObjEneLappy::MODE_MOVING && bird->requested_action == 1 &&
+                bird->move_phase <= TObjEneLappy::MOVE_PHASE_CLOSE_CHASE)
+                bird->requested_action = 3;
+        }
+        const bool fled = runs_off(enemy);
+        if (fled && !one.fled && !(one.rules.heard && (one.rules.word.flags & rtr_enemies::flees) != 0))
+            one.rules.take(local_client_id);
+        one.fled = fled;
+        const bool busy = (one.controlled && (enemy->actorFlags & attacking) != 0) || fled ||
+                          (wolf(enemy) != nullptr && enemy->mode == TObjEneBm5Wolf::MODE_LUNGE);
         const bool says = one.rules.update(local_client_id, here, wants, updates, busy);
         if (one.rules.follows(local_client_id) && one.rules.heard) {
             // After a punch that hit, a Hildebear roars by a throw of its own; the leader's next attack ends that here.
@@ -506,18 +731,7 @@ extern "C" void preburst_rtr_enemies_poll(void) {
             follow(enemy, one.rules);
         }
         if (says)
-            words.push_back({id,
-                             one.rules.term,
-                             static_cast<u8>(one.rules.leader),
-                             static_cast<u8>(one.rules.target),
-                             static_cast<u16>(enemy->rotation.y),
-                             {enemy->position.x, enemy->position.y, enemy->position.z},
-                             enemy->move_destination.x,
-                             enemy->move_destination.z,
-                             one.rules.strikes,
-                             static_cast<u8>(hildebear(enemy) != nullptr ? hildebear(enemy)->attack : 0),
-                             static_cast<s8>(hildebear(enemy) != nullptr ? hildebear(enemy)->attackSequence : 0),
-                             0});
+            words.push_back(word_of(id, enemy, one.rules));
     });
     std::erase_if(known, [](const auto& entry) { return !entry.second.seen; });
     send(words);

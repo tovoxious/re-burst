@@ -294,8 +294,54 @@ original (the script's players only reach Boomas well), so what it looked like t
 
 tovox's playtest before this, 40 ms each way: the host picked up 41 items in 33 ms each, the friend 47 in 100 ms each.
 
-Not covered: the attacks of Savage and Barbarous Wolves and Mothmants (they choose in code of their own; their places are shared), whether an enemy's
-attack hits a player (by the victim's own screen, as before), three and four players in the real game (the rules alone were tested with three), other areas and bosses.
+### Wolves' moves and a Rappy that runs off (2026-12-28, after tovox's third playtest)
+
+tovox called the Hildebear "near perfect to the human eye". Two things were wrong in the clips.
+
+- **Wolves slid.** Savage and Barbarous Wolves choose their moves in code of their own (`TObjEneDD::update_action_state`),
+  with their own throws, and only their places were shared: one that rested here was pulled along while it walked there.
+  Now the leader's word names the wolf's mode and the part of it (rest or walk, which side it circles on, the hop), and a
+  follower's wolf does that instead of choosing (`override/TObjEneDD_update_action_state.cpp`). A lunge counts as an
+  attack, as for the others. Being hurt, dying, appearing and the pack's reaction to a death stay with each copy.
+- **A Rappy was there in one window only.** A hit from more than 100 units away makes a Rappy run off at once
+  (`TObjEneLappy::run_hit_reaction`), and each copy measures that by itself, from places that are not quite the same. It
+  ran off in one and stayed in the other. This is the likely cause of tovox's clip, not a proven one: the clip begins
+  after it. Its host has no Rappy on the map while the friend's copy still has one. Now a Rappy that runs off in one copy
+  does so in all, also after it was knocked down, the same way.
+- Found on the way: a Rappy that sees a player before its first idle moment lands without its fall, and at a later idle
+  moment the game lifts it into the sky. In a room of several players that lift is left out. A Rappy that falls and a
+  wolf that jumps into sight are not led until they have landed.
+- Also the original's: a Rappy that strikes on its way home then follows the player in its standing pose. It walks now.
+
+`two_copies.py --enemies 80` now also compares what each enemy does, whether it is there in both, and how often a wolf
+goes somewhere in a move on the spot. `--flight` lets only the host's copy say that the Rappies run off. In Forest 1,
+before and after:
+
+| | before: no delay | 40 ms, 1% lost | 100 ms | after: no delay | 40 ms, 1% lost | 100 ms |
+|---|---|---|---|---|---|---|
+| Savage Wolf, the same move in both | 79% | 71% | 67% | 99% | 98% | 98% |
+| the friend's wolves, sliding while they go somewhere | 183 of 1418 | 250 of 1329 | 180 of 1006 | 0 of 1006 | 0 of 1048 | 0 of 1334 |
+| Savage Wolf, lunges made in both | not counted | not counted | not counted | 17 of 17 | 17 of 17 | 9 of 9 |
+
+With `--flight` two Rappies stayed 13 and 14 seconds in the friend's copy only; now none does.
+In the original a wolf hardly slides (0 of 539), so the sliding came from sharing the places alone.
+
+The Hildebear and hit runs again with this (`--hits --enemies 60 --floor 2`):
+
+| | no delay | 40 ms, 1% lost | 100 ms |
+|---|---|---|---|
+| Hildebear, distance, middle / 95 of 100 under | 0.7 / 9.0 | 1.5 / 13.3 | 2.1 / 19.3 |
+| Hildebear, attacks made in both | 9 of 9 | 12 of 12 | 34 of 36 |
+| Savage Wolf, lunges made in both | 29 of 29 | 9 of 9 | 10 of 10 |
+| other enemies, attacks made in both | 59 of 61 | 43 of 49 | 33 of 37 |
+| a player's hits and misses, the same in both | none landed | none landed | 24 of 24 (9 misses) |
+
+In the middle of these three runs Windows set the PC's clock back by 7.5 seconds; the logs were compared with that jump
+taken out. The check uses the PC's running time since then.
+
+Not covered: the attacks of Mothmants (their places are shared), whether an enemy's attack hits a player (by the victim's
+own screen, as before), three and four players in the real game (the rules alone were tested with three), other areas and
+bosses. An enemy that one copy does not have at all is not brought back there.
 
 ## Fixed pre:burst bugs
 

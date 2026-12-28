@@ -174,6 +174,13 @@ int main() {
         leads.strike();
         check(leads.update(0, 3, 1, 1, true) && leads.leader == 0, "an attack is told at once and not handed over");
         check(leads.update(0, 3, 1, 1, false) && leads.leader == 1, "after it the enemy changes hands");
+        Enemy runs;
+        runs.hear({1, 5, 1, 1, 0, {10, 0, 0}, 0, 0, 1, 0, 0, 0}, 0);
+        runs.take(0);
+        check(runs.leads(0) && runs.term == 6, "the copy that saw it run off leads it");
+        check(runs.update(0, 3, 1, 1, true) && runs.leads(0), "says so at once and keeps it");
+        runs.hear({1, 5, 1, 1, 0, {10, 0, 0}, 0, 0, 1, 0, 0, 0}, 0);
+        check(runs.leads(0), "whatever the one before still says");
         check(later(2, 0xFFFE), "the terms may run over");
     }
     return failures != 0;

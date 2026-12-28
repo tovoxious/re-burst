@@ -116,6 +116,55 @@ def compare_enemies(logs):
     return most < 15
 
 
+STANDS = {0, 4, 5, 11, 16}  # a wolf's moves on the spot: resting, asleep, up, howling
+
+
+def compare_moves(logs):
+    """Whether each enemy is there in both copies and does the same in both, and how often a wolf slides: goes somewhere
+    in a move on the spot."""
+    seen = []
+    for text in logs:
+        moves = {(ms, enemy): int(move) for ms, enemy, move in
+                 re.findall(r"^rtr_anim: (\d+) (\w+) (-?\d+)", text, re.M)}
+        rows = {}
+        for ms, enemy, x, z, kind in re.findall(
+                r"^rtr_enemy: (\d+) (\w+) (\S+) \S+ (\S+) target -?\d+ leader -?\d+ (.*?)\s*$", text, re.M):
+            if (ms, enemy) in moves:
+                rows.setdefault((kind, enemy), []).append((int(ms), float(x), float(z), moves[ms, enemy]))
+        seen.append(rows)
+    ends = [max((row[-1][0] for row in rows.values()), default=0) for rows in seen]
+    alone = 0
+    for key in set(seen[0]) & set(seen[1]):
+        last = [rows[key][-1][0] for rows in seen]
+        gone = last.index(min(last))
+        if last[1 - gone] > last[gone] + 3000 and ends[gone] > last[gone] + 3000:
+            alone += 1
+            print(f"there: {key[0]} {key[1]} is gone in the {('host', 'friend')[gone]}'s copy "
+                  f"{(last[1 - gone] - last[gone]) / 1000:.0f} s before the other's")
+    print(f"there: {alone} of {len(set(seen[0]) & set(seen[1]))} enemies left in one copy only")
+    same, slides = {}, []
+    for (kind, enemy), friends in seen[1].items():
+        hosts = seen[0].get((kind, enemy), [])
+        for ms, _, _, move in friends:
+            after = next((i for i, row in enumerate(hosts) if row[0] >= ms), 0)
+            if after and hosts[after][0] - hosts[after - 1][0] <= 400 and ms > max(friends[0][0], hosts[0][0]) + 2000:
+                same.setdefault(kind, []).append(move in (hosts[after - 1][3], hosts[after][3]))
+    for kind, values in sorted(same.items()):
+        print(f"moves: {kind}: the same in both {100 * sum(values) // len(values)}% of {len(values)}")
+    for rows in seen:
+        went = slid = 0
+        for (kind, _), places in rows.items():
+            if "Wolf" not in kind:
+                continue
+            for a, b in zip(places, places[1:]):
+                if 1.5 < ((a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) ** 0.5 < 60 and b[0] - a[0] < 400:
+                    went += 1
+                    slid += a[3] in STANDS and b[3] in STANDS
+        slides.append(f"{slid} of {went}")
+    print(f"slides: wolves in a move on the spot: host {slides[0]}, friend {slides[1]}")
+    return alone == 0
+
+
 def compare_attacks(logs):
     """Whether each attack of an enemy was made in both copies, and whether both saw the same result of a player's."""
     strikes, known = [], []
@@ -175,6 +224,7 @@ def main():
     parser.add_argument("--pickups", type=int, default=0)
     parser.add_argument("--enemies", type=int, default=0, help="compare enemies for so many seconds, 20 for each group")
     parser.add_argument("--hits", action="store_true", help="with --enemies: the players stand by the enemies and strike")
+    parser.add_argument("--flight", action="store_true", help="with --enemies: only the host's copy says a Rappy flees")
     parser.add_argument("--floor", type=int, default=1, help="where: Forest 1 or 2")
     parser.add_argument("--enemies-off", action="store_true", help="each copy moves them by itself, as in the original")
     parser.add_argument("--ticks", type=int)
@@ -184,7 +234,7 @@ def main():
     os.makedirs(args.out)
     retraces = FRIEND_AT_COUNTER + (CUT + AFTER_CUT - FRIEND_AT_COUNTER if args.cut else 2400 if args.forest else 1400)
     ticks = args.ticks or retraces // 2 + args.pickups * 180 + (args.enemies * 30 + 900 if args.enemies else 0)
-    extra = ["--rtr-enemy-check", f"{args.enemies * 30}:{args.floor}:{int(args.hits)}"] if args.enemies else []
+    extra = ["--rtr-enemy-check", f"{args.enemies * 30}:{args.floor}:{2 if args.flight else int(args.hits)}"] if args.enemies else []
     extra += ["--rtr-enemies-off"] if args.enemies_off else []
     host_server = f"127.0.0.1:{args.base_port}"
     friend_server = f"127.0.0.1:{args.base_port + 1}" if args.link else host_server
@@ -229,6 +279,7 @@ def main():
     if args.enemies:
         logs = [copy.log() for copy in copies]
         good &= compare_enemies(logs)
+        good &= compare_moves(logs)
         good &= compare_attacks(logs)
     return 0 if good else 1
 

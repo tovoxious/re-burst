@@ -2211,6 +2211,19 @@
       "unit": "psov3/pso/enemy/dd/TObjEneDD"
     },
     {
+      "address": ".text:0x800BBA98",
+      "begin": 4543,
+      "blob": "dd623312b2fb9eb7b30002669c9528bb626982b4",
+      "end": 4744,
+      "file": "override/TObjEneDD_update_action_state.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/enemy/dd/TObjEneDD.cpp",
+      "symbol": "update_action_state__9TObjEneDDFv",
+      "text_sha256": "1084b98bbef08c2686f413280af2c136603e51005db340d394df60bddda8fe10",
+      "unit": "psov3/pso/enemy/dd/TObjEneDD"
+    },
+    {
       "address": ".text:0x800A7CA4",
       "begin": 5999,
       "blob": "8d058ac8aa08e7476292041ac6a8fe8a34f8d4a3",
