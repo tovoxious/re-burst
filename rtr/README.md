@@ -339,9 +339,40 @@ The Hildebear and hit runs again with this (`--hits --enemies 60 --floor 2`):
 In the middle of these three runs Windows set the PC's clock back by 7.5 seconds; the logs were compared with that jump
 taken out. The check uses the PC's running time since then.
 
+### A shot the enemy got away from (2026-12-28, after tovox's fourth playtest)
+
+In that clip the wolves' moves and the Rappies that ran off matched in both windows. One handgun shot at a wolf was a MISS
+in the host's window and 7 in the friend's. A shot's target is fixed when it is fired; if the enemy is more than 8 units
+from there when the shot arrives, the game counts it as a miss without throwing dice, and each copy judged that by its own
+picture. The damage itself always followed the shooter's copy, so only the number on the screen was wrong.
+
+Now the shooter's copy says how each shot ended and the others wait for that, at most half a second
+(`override/TItemAttacker_deliver_delayed_weapon_hit.cpp`, `preburst_rtr_shot_ends`). `two_copies.py --enemies 60
+--shots 45` gives both players handguns, 45 units from an enemy, and in the friend's copy only, the enemy jumps aside at
+every second attack:
+
+| | before, 40 ms | no delay | 40 ms | 100 ms |
+|---|---|---|---|---|
+| shots with the same end in both | 50 of 62 | 57 of 60 | 68 of 68 | 67 of 67 |
+
+All 12 before were "got away" in one copy and something else in the other. The 3 without delay are of the check's making:
+it raises the enemies' evasion in each copy at its own moment, and these were the run's first shots. Shots that only one
+copy had are not in the table. Most are from before the later player had those enemies; the rest were not looked into (the
+check puts the players elsewhere without telling the other copy). Bullets that are not of this kind, as from traps and
+some rare weapons, still decide for themselves.
+
 Not covered: the attacks of Mothmants (their places are shared), whether an enemy's attack hits a player (by the victim's
 own screen, as before), three and four players in the real game (the rules alone were tested with three), other areas and
 bosses. An enemy that one copy does not have at all is not brought back there.
+
+## Two homes
+
+- `rtr\host.ps1` is the host's side: the server, the link in its own window, one game. It asks two public address services
+  (Cloudflare's and Google's STUN) how this home looks from outside; `-Key 'some words'` asks nobody, for Tailscale.
+- `rtr\tools\pack_friend.ps1 -Out <new zip>` makes the friend's folder: the programs without debug data and without this
+  PC's user name, `FRIEND.md`, two files to double-click, the licenses, and the source of both repositories and of the
+  libraries (the GPL asks for it). It stops when something is not committed or a game file is in the zip. It uploads
+  nothing. The friend imports their own original disc; the host has to play the original disc's data too (`link.pkg`).
 
 ## Fixed pre:burst bugs
 

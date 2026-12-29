@@ -37,8 +37,10 @@ ATTACKS_FROM = FRIEND_AT_COUNTER + 2000  # both are on their way to the Forest
 AFTER_CUT = 3000  # what follows it: up to 15 s until the link's other end knows, and the game's own message
 
 
-def script(friend, cut, attacks):
+def script(friend, cut, attacks, shots):
     events = presses.events_1p_create_to_lobby()
+    if shots:
+        events += presses.tap(3140, 0, "dpad-down")  # RANGER, who starts with a handgun
     if friend:
         events += presses.events_lobby_join_room_a(FRIEND_AT_COUNTER)
     else:
@@ -52,14 +54,14 @@ def script(friend, cut, attacks):
 
 
 class Copy:
-    def __init__(self, name, out, package, server, ticks, forest, pickups, cut, extra, attacks=0):
+    def __init__(self, name, out, package, server, ticks, forest, pickups, cut, extra, attacks=0, shots=False):
         self.name, self.log_path = name, os.path.join(out, name + ".log")
         presses_path = os.path.join(out, name + ".txt")
         with open(presses_path, "w", encoding="utf-8") as file:
-            file.write(script(name == "friend", cut, attacks))
+            file.write(script(name == "friend", cut, attacks, shots))
         user = os.path.join(out, name)
         os.makedirs(user)
-        command = [os.path.join(REPO, "build", "preburst_port.exe"), "--package", package, "--headless", "--network",
+        command = [os.environ.get("RTR_GAME", os.path.join(REPO, "build", "preburst_port.exe")), "--package", package, "--headless", "--network",
                    "--user-dir", user, "--ticks", str(ticks), "--input-script", presses_path, "--set",
                    "port.online.server=" + server]
         command += extra
@@ -224,6 +226,7 @@ def main():
     parser.add_argument("--pickups", type=int, default=0)
     parser.add_argument("--enemies", type=int, default=0, help="compare enemies for so many seconds, 20 for each group")
     parser.add_argument("--hits", action="store_true", help="with --enemies: the players stand by the enemies and strike")
+    parser.add_argument("--shots", type=int, default=0, help="as --hits, with handguns and from so far away (10 or more)")
     parser.add_argument("--flight", action="store_true", help="with --enemies: only the host's copy says a Rappy flees")
     parser.add_argument("--floor", type=int, default=1, help="where: Forest 1 or 2")
     parser.add_argument("--enemies-off", action="store_true", help="each copy moves them by itself, as in the original")
@@ -234,7 +237,7 @@ def main():
     os.makedirs(args.out)
     retraces = FRIEND_AT_COUNTER + (CUT + AFTER_CUT - FRIEND_AT_COUNTER if args.cut else 2400 if args.forest else 1400)
     ticks = args.ticks or retraces // 2 + args.pickups * 180 + (args.enemies * 30 + 900 if args.enemies else 0)
-    extra = ["--rtr-enemy-check", f"{args.enemies * 30}:{args.floor}:{2 if args.flight else int(args.hits)}"] if args.enemies else []
+    extra = ["--rtr-enemy-check", f"{args.enemies * 30}:{args.floor}:{2 if args.flight else args.shots if args.shots else int(args.hits)}"] if args.enemies else []
     extra += ["--rtr-enemies-off"] if args.enemies_off else []
     host_server = f"127.0.0.1:{args.base_port}"
     friend_server = f"127.0.0.1:{args.base_port + 1}" if args.link else host_server
@@ -248,7 +251,7 @@ def main():
                          start_link(args.out, "join", "--listen", friend_server, "--udp", "127.0.0.1:0", "--peer", udp, *both)]
             for name, server in ("host", host_server), ("friend", friend_server):
                 copies.append(Copy(name, args.out, args.package, server, ticks, args.forest, args.pickups, args.cut, extra,
-                                   args.enemies))
+                                   args.enemies, args.shots))
             started = time.monotonic()
             while any(copy.process.poll() is None for copy in copies):
                 time.sleep(0.5)

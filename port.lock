@@ -1236,6 +1236,32 @@
       "unit": "psov3/pso/effect/TIndirectEffectDrawTask"
     },
     {
+      "address": ".text:0x80103368",
+      "begin": 2358,
+      "blob": "da0764d25f0a4953f6e848df04e602909c0e909f",
+      "end": 2816,
+      "file": "override/TItemAttacker_TItemAttacker.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/weapon/TItemAttacker.cpp",
+      "symbol": "__ct__13TItemAttackerFP7TObjectPC3VeclP16DelayedWeaponHit",
+      "text_sha256": "d77f7a2824bd5aaf1c45924d7a781384b77a93140c0e119530788ce65efebe37",
+      "unit": "psov3/pso/weapon/TItemAttacker"
+    },
+    {
+      "address": ".text:0x801031CC",
+      "begin": 3285,
+      "blob": "da0764d25f0a4953f6e848df04e602909c0e909f",
+      "end": 4173,
+      "file": "override/TItemAttacker_deliver_delayed_weapon_hit.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/weapon/TItemAttacker.cpp",
+      "symbol": "deliver_delayed_weapon_hit__13TItemAttackerFv",
+      "text_sha256": "37a1b729ec7d6689b524c3d10aedef3240e32043d3dacfbe6033c33632a988bf",
+      "unit": "psov3/pso/weapon/TItemAttacker"
+    },
+    {
       "address": ".text:0x8010D614",
       "begin": 24897,
       "blob": "e68bdb07966953821f41f4cf9d9b7e1902a51c11",

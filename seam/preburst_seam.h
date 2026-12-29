@@ -1526,11 +1526,19 @@ void preburst_rtr_enemy_struck(void* enemy);
 // says and must not choose by itself. Done comes after each of its updates.
 int preburst_rtr_enemy_mode_told(void* enemy);
 void preburst_rtr_enemy_mode_done(void* enemy);
-// The dice of a player's attack on an enemy, the same in every copy: 1 and a value from 0 to 1, or 0 for the game's own.
+// The dice of a player's attack on an enemy, the same in every copy: 1 and a value from 0 to 1, or 0 for the game's
+// own.
 enum { PREBURST_RTR_ROLL_HIT, PREBURST_RTR_ROLL_DAMAGE, PREBURST_RTR_ROLL_CRITICAL, PREBURST_RTR_ROLLS };
 int preburst_rtr_roll(uint32_t enemy, uint32_t attacker, int kind, float* value);
 // A player's attack message (6x43 to 6x45) as it goes out or comes in: it starts new dice.
 void preburst_rtr_attack_seen(const void* message);
+// A shot (TItemAttacker) flies for a while and keeps the dice of the attack that fired it. When it arrives, `moved`
+// says whether the enemy got out of its way; ends returns what the shooter's copy says to that, or that its word is not
+// here yet. Lands goes around the hit, NULL ends it.
+enum { PREBURST_RTR_SHOT_HITS, PREBURST_RTR_SHOT_MOVED, PREBURST_RTR_SHOT_WAITS };
+void preburst_rtr_shot_made(void* shot, uint32_t attacker, uint32_t enemy);
+int preburst_rtr_shot_ends(void* shot, int moved);
+void preburst_rtr_shot_lands(void* shot);
 void preburst_rtr_hit_note(uint32_t enemy, uint32_t attacker, int result); // for the check
 void preburst_rtr_enemies_poll(void);
 void preburst_rtr_enemies_off(void);

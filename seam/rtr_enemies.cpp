@@ -19,6 +19,7 @@
 #include "pso/enemy/lappy/TObjEneLappy.h"
 #include "pso/enemy/moja/TObjEneMoja.h"
 #include "pso/enemy/wolf/TObjEneBm5Wolf.h"
+#include "pso/map/CsnQuery.h"
 #include "pso/map/FloorArea.h"
 #include "pso/map/FloorMapSelection.h"
 #include "pso/map/FloorPopulation.h"
@@ -34,6 +35,7 @@
 #include "pso/player/PlayerSlots.h"
 #include "pso/player/TObjPlayer.h"
 #include "pso/ui/keyboard/SystemBootInit.h"
+#include "pso/weapon/TItemAttacker.h"
 
 #include <algorithm>
 #include <chrono>
@@ -41,6 +43,7 @@
 #include <cstdio>
 #include <cstring>
 #include <map>
+#include <tuple>
 #include <vector>
 
 extern AttackParams** moja_attack_params;
@@ -67,6 +70,18 @@ struct Message : game_subcommand {
     u16 unused;
     Word words[most_words];
 };
+constexpr u16 our_ending_mark = 0x5275; // of the other message: how a shot ended
+struct Ending : game_subcommand {
+    G_ClientIDHeader header;
+    u8 floor;
+    u8 moved;
+    u16 mark;
+    u16 attack;
+    u16 number;
+    u16 enemy;
+    u16 unused;
+};
+static_assert(sizeof(Ending) == 16);
 constexpr size_t message_head = sizeof(Message) - sizeof(Word) * most_words;
 static_assert(sizeof(Message) == message_head + sizeof(Word) * most_words && message_head == 12);
 static_assert(sizeof(Message) / 4 <= 255);
@@ -91,11 +106,27 @@ constexpr s32 attacking = 0x200000; // actorFlags: TObjControl leaves it alone u
 
 // The dice. An attack's number is its player's, the same in every copy; each throw in it has a number too.
 u16 attacks[CLIENT_SLOT_COUNT];
+// A shot flies for a while, and an enemy that moved out of its way meanwhile is not hit. The shooter's copy says which
+// it was; the others wait for its word, which takes as long as the shot itself did to be known there.
+constexpr int longest_wait = 15; // updates; then a copy decides by itself, as in the original
+struct Shot {
+    u32 pair; // the player and the enemy
+    u16 attack;
+    u16 number; // among those of this attack at this enemy: 1 is the first, 0 a strike without one
+    int waited; // updates
+    int waits;  // the last of them
+};
+std::map<u32, u16> shots; // so many in the player's attack, by the pair
+std::map<void*, Shot> flying;
+const Shot* landing;                               // the one whose hit is being worked out
+std::map<std::tuple<u32, u16, u16>, bool> endings; // what a shooter said: moved away. By the pair, attack and number
 struct Throws {
-    u16 attack = 0;
     u16 made[PREBURST_RTR_ROLLS] = {};
 };
-std::map<u32, Throws> throws;
+std::map<std::tuple<u32, u16, u16>, Throws> throws; // the same key
+
+// The attack that a hit of this player belongs to now.
+Shot hit_by(u32 attacker) { return landing != nullptr ? *landing : Shot{0, attacks[attacker], 0, 0, 0}; }
 
 u32 mixed(u32 value) {
     value = (value ^ value >> 16) * 0x7FEB352Du;
@@ -294,6 +325,7 @@ constexpr int log_every = 5;
 int check_for;
 int check_floor = 1;
 bool check_hits;
+f32 check_away = 0.0f; // with a gun: how far away the enemies are that the players shoot at
 bool check_flight;
 int counted;
 std::vector<Vec> places;
@@ -349,23 +381,48 @@ void go_to(const Group& group) {
 }
 
 // Puts the player where the nearest enemy is right in front. Without the game's own teleport: that would end a swing.
+// With a gun: so far away from it, where no wall is between them, and in a swing only turned to it.
 void face_nearest(TObjPlayer* player) {
     TObjEnemy* nearest = nullptr;
     f32 best = 0.0f;
     each_enemy([&](u16, TObjEnemy* enemy) {
         const f32 x = enemy->position.x - player->position.x;
         const f32 z = enemy->position.z - player->position.z;
-        if (nearest != nullptr && x * x + z * z >= best)
+        const f32 away = x * x + z * z;
+        if ((nearest != nullptr && away >= best) || enemy->hp <= 0 ||
+            enemy->test_actor_flags(ACTOR_FLAG_DEAD | ACTOR_FLAG_UNTARGETABLE) ||
+            std::strcmp(enemy->get_name(), "Monest") == 0) // a gun finds nothing to aim at on one
             return;
-        best = x * x + z * z;
+        best = away;
         nearest = enemy;
     });
     if (nearest == nullptr)
         return;
-    const f32 heading = static_cast<f32>(static_cast<s16>(player->rotation.y)) * 3.14159265f / 32768.0f;
-    player->position.x = nearest->position.x - 14.0f * sin(heading);
-    player->position.y = nearest->position.y;
-    player->position.z = nearest->position.z - 14.0f * cos(heading);
+    const bool gun = check_away > 0.0f;
+    if (gun)
+        player->set_room(nearest->get_room()); // it aims at nothing in another
+    if (gun && player->mode != PLAYER_ACTION_IDLE) {
+        const f32 heading = atan2(nearest->position.x - player->position.x, nearest->position.z - player->position.z);
+        player->rotation.y = player->target_heading = static_cast<s32>(heading * 32768.0f / 3.14159265f) & 0xFFFF;
+        return;
+    }
+    const f32 away = gun ? check_away : 14.0f;
+    for (int turn = 0; turn < (gun ? 16 : 1); ++turn) {
+        const s16 yaw = static_cast<s16>(player->rotation.y + turn * 0x1000);
+        const f32 heading = static_cast<f32>(yaw) * 3.14159265f / 32768.0f;
+        Vec from = nearest->position;
+        from.x -= away * sin(heading);
+        from.z -= away * cos(heading);
+        Vec low = from;
+        Vec body = nearest->body_center;
+        low.y = body.y;
+        if (gun && csnVector(&low, &body, 0x8100 | 0x28A0) != nullptr)
+            continue;
+        player->position = from;
+        if (gun)
+            player->rotation.y = player->target_heading = static_cast<u16>(yaw);
+        return;
+    }
 }
 
 // A hit from more than 100 away makes a Rappy flee at once. Each copy measures that by itself: here only the host's
@@ -435,10 +492,10 @@ void check() {
     }
     if (check_flight && local_client_id == 0 && since == one_group / 2)
         hit_from_afar(player);
+    if (check_hits && (check_away > 0.0f || since % log_every == 0))
+        face_nearest(player); // the script presses A
     if (since % log_every != 0)
         return;
-    if (check_hits)
-        face_nearest(player); // the script presses A
     const long long ms = clock_ms();
     each_enemy([ms](u16 id, TObjEnemy* enemy) {
         const auto found = known.find(id);
@@ -460,12 +517,37 @@ extern "C" void preburst_rtr_enemies_off(void) { off = true; }
 extern "C" void preburst_rtr_enemy_check_start(int updates_long, int floor, int hits) {
     check_for = updates_long;
     check_floor = floor;
-    check_hits = hits == 1;
+    check_hits = hits == 1 || hits >= 10;
+    if (hits >= 10)
+        check_away = static_cast<f32>(hits);
     check_flight = hits == 2;
 }
 
+namespace {
+void hear_ending(const Ending& message) {
+    const u32 shooter = message.header.client_id;
+    if (!in_room() || message.floor != get_current_floor() || shooter >= CLIENT_SLOT_COUNT ||
+        static_cast<s32>(shooter) == local_client_id)
+        return;
+    const u32 pair = shooter << 16 | message.enemy;
+    endings[{pair, message.attack, message.number}] = message.moved != 0;
+    // One that waits ends now, before a message that the enemy died of it.
+    for (const auto& [shot, one] : flying)
+        if (one.pair == pair && one.attack == message.attack && one.number == message.number && one.waited > 0 &&
+            updates - one.waits <= 1) {
+            static_cast<TItemAttacker*>(shot)->deliver_delayed_weapon_hit();
+            return;
+        }
+}
+} // namespace
+
 extern "C" int preburst_rtr_enemy_receive(const void* data) {
     const Message& message = *static_cast<const Message*>(data);
+    if (message.header.subcommand == our_subcommand && message.header.size * 4u == sizeof(Ending) &&
+        message.mark == our_ending_mark) {
+        hear_ending(*static_cast<const Ending*>(data));
+        return 1;
+    }
     if (message.header.subcommand != our_subcommand || message.header.size * 4u < message_head ||
         message.mark != our_mark)
         return 0;
@@ -659,27 +741,84 @@ extern "C" void preburst_rtr_enemy_mode_done(void* object) {
 extern "C" void preburst_rtr_attack_seen(const void* data) {
     const G_ClientIDHeader& header = *static_cast<const G_ClientIDHeader*>(data);
     if (header.subcommand >= 0x43 && header.subcommand <= 0x45 && header.client_id < CLIENT_SLOT_COUNT) {
-        ++attacks[header.client_id];
+        const u16 now = ++attacks[header.client_id];
+        std::erase_if(shots, [&](const auto& entry) { return entry.first >> 16 == header.client_id; });
+        // No shot flies for as long as 16 attacks take.
+        const auto old = [&](const auto& entry) {
+            return std::get<0>(entry.first) >> 16 == header.client_id &&
+                   static_cast<u16>(now - std::get<1>(entry.first)) > 16;
+        };
+        std::erase_if(throws, old);
+        std::erase_if(endings, old);
         if (check_for != 0)
             std::printf("rtr_swing: %u %u\n", header.client_id, attacks[header.client_id]);
     }
+}
+
+extern "C" void preburst_rtr_shot_made(void* shot, uint32_t attacker, uint32_t enemy) {
+    flying.erase(shot);
+    if (attacker >= CLIENT_SLOT_COUNT || enemy < FIRST_ENEMY_ID || enemy >= FIRST_OBJECT_ID || known.empty() ||
+        !in_room())
+        return;
+    const u32 pair = attacker << 16 | enemy;
+    flying[shot] = {pair, attacks[attacker], ++shots[pair], 0, 0};
+    if (check_away > 0.0f && local_client_id == 1 && attacks[attacker] % 2 == 0) // here, and not in the other copy
+        if (const auto found = known.find(static_cast<u16>(enemy)); found != known.end())
+            found->second.object->position.x += 12.0f;
+}
+
+extern "C" int preburst_rtr_shot_ends(void* shot, int moved) {
+    const auto found = flying.find(shot);
+    if (found == flying.end() || !in_room())
+        return moved;
+    Shot& one = found->second;
+    const u32 attacker = one.pair >> 16;
+    if (static_cast<s32>(attacker) == local_client_id) {
+        Ending message;
+        std::memset(static_cast<void*>(&message), 0, sizeof(message));
+        message.header.subcommand = our_subcommand;
+        message.header.size = sizeof(message) / 4;
+        message.header.client_id = static_cast<u16>(local_client_id);
+        message.floor = static_cast<u8>(get_current_floor());
+        message.moved = moved != 0;
+        message.mark = our_ending_mark;
+        message.attack = one.attack;
+        message.number = one.number;
+        message.enemy = static_cast<u16>(one.pair);
+        message.send();
+        return moved;
+    }
+    const auto told = endings.find({one.pair, one.attack, one.number});
+    if (told != endings.end())
+        return told->second;
+    if (++one.waited > longest_wait)
+        return moved;
+    one.waits = updates;
+    return PREBURST_RTR_SHOT_WAITS;
+}
+
+extern "C" void preburst_rtr_shot_lands(void* shot) {
+    const auto found = flying.find(shot);
+    landing = found != flying.end() ? &found->second : nullptr;
 }
 
 extern "C" int preburst_rtr_roll(uint32_t enemy, uint32_t attacker, int kind, float* value) {
     if (attacker >= CLIENT_SLOT_COUNT || enemy < FIRST_ENEMY_ID || enemy >= FIRST_OBJECT_ID || known.empty() ||
         !in_room())
         return 0;
-    Throws& at = throws[attacker << 16 | enemy];
-    if (at.attack != attacks[attacker])
-        at = {attacks[attacker]};
-    const u32 number = mixed(mixed(attacker << 16 | enemy) ^ at.attack) + static_cast<u32>(kind << 8 | at.made[kind]++);
+    const u32 pair = attacker << 16 | enemy;
+    const Shot by = hit_by(attacker);
+    Throws& at = throws[{pair, by.attack, by.number}];
+    const u32 number = mixed(mixed(pair) ^ static_cast<u32>(by.number << 16 | by.attack)) +
+                       static_cast<u32>(kind << 8 | at.made[kind]++);
     *value = static_cast<float>(mixed(number) >> 8) / 16777216.0f;
     return 1;
 }
 
 extern "C" void preburst_rtr_hit_note(uint32_t enemy, uint32_t attacker, int result) {
     if (check_for != 0 && attacker < CLIENT_SLOT_COUNT && enemy >= FIRST_ENEMY_ID && enemy < FIRST_OBJECT_ID)
-        std::printf("rtr_hit: %u %u %04X %d\n", attacker, attacks[attacker], enemy, result);
+        std::printf("rtr_hit: %u %u %04X %d latest %u\n", attacker, hit_by(attacker).attack, enemy, result,
+                    attacks[attacker]);
 }
 
 extern "C" void preburst_rtr_enemies_poll(void) {
@@ -689,6 +828,9 @@ extern "C" void preburst_rtr_enemies_poll(void) {
     if ((here & (here - 1)) == 0) { // nobody to agree with
         known.clear();
         throws.clear();
+        flying.clear();
+        endings.clear();
+        shots.clear();
         return;
     }
     ++updates;
