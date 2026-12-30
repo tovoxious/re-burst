@@ -1,26 +1,32 @@
-# Our work on top of pre:burst
+# Return to Ragol on pre:burst: the working notes
 
-Everything of ours is in this folder or in `override/`. The decompilation in `decomp/` is never edited.
-No game files are ever committed. Packages made from a disc live outside the repository, in `..\rtr-pc-run`.
+What was built, how it was checked and what is still missing, in the order it was made. Everything here is experimental.
+The roadmap and the open jobs are in [return-to-ragol](https://github.com/tovoxious/return-to-ragol).
+
+The new code is in this folder, in `seam/rtr_*`, in `override/`, and in `importer/rtr_*`. The decompilation in `decomp/` is
+never edited. No game files are ever committed. Packages made from a disc live outside the repository, in a folder
+`rtr-pc-run` next to it; the scripts expect that name.
 
 ## Pins
 
 | What | Where | Commit |
 |---|---|---|
-| pre:burst | this repository, branch `rtr` | `0ba8b3b63a12e4bfc5928b96aac95923ac08e16d` |
+| pre:burst, `staging` | this repository, branch `rtr` | on top of `c4782c5` (2026-12-30) |
 | pso-decomp | `decomp/` | `f6105a0e168564716390be6d03b651ec9d7ebe92` |
-| sonarlib, `staging` | `..\rtr-pc-sonarlib` | `5d32c6ba0885cce87b45c624e70418d40af7164b` |
+| sonarlib, `staging` | [tovoxious/sonarlib](https://github.com/tovoxious/sonarlib), branch `rtr` | on top of `6b1c15f4` (2026-12-30) |
 
-The build takes the checkout in `../rtr-pc-sonarlib` by itself (our lines in `CMakeLists.txt`), or the one in `SONARLIB_DIR`.
-The newest release on 2026-12-26, v0.4.0, does not build this pre:burst: `seam/camera_mouse.cpp` needs
-`sl_window_set_pointer_hook`, which was only on sonarlib's `staging` branch.
+The build takes the sonarlib in `SONARLIB_DIR`, else a checkout named `rtr-pc-sonarlib` next to this one, else it fetches
+the branch `rtr` of the fork (our lines in `CMakeLists.txt`). team-osp's own sonarlib cannot build this branch: the
+rounded models and the fur need the fork's five commits.
+
+The measurements below were made on the base of 2026-12-26 (pre:burst `0ba8b3b`, sonarlib `5d32c6ba`). "Stage 1", "the
+plan" and task numbers refer to our own plan for this port; the roadmap has its public version.
 
 ## Build (Windows)
 
 MSYS2 at `C:\msys64` with the CLANG64 packages from the main README. Then, in PowerShell, from this repository:
 
 ```powershell
-$env:SONARLIB_DIR = (Resolve-Path ..\rtr-pc-sonarlib).Path
 .\preburst build
 .\preburst test
 ```
@@ -367,6 +373,8 @@ bosses. An enemy that one copy does not have at all is not brought back there.
 
 ## Two homes
 
+- Both scripts look for [newserv](https://github.com/fuzziqersoftware/newserv)'s Windows program in
+  `..\rtr-pc-run\newserv`, or take it with `-Newserv`.
 - `rtr\host.ps1` is the host's side: the server, the link in its own window, one game. It asks two public address services
   (Cloudflare's and Google's STUN) how this home looks from outside; `-Key 'some words'` asks nobody, for Tailscale.
 - `rtr\tools\pack_friend.ps1 -Out <new zip>` makes the friend's folder: the programs without debug data and without this
@@ -379,7 +387,7 @@ bosses. An enemy that one copy does not have at all is not brought back there.
 - The bank's meseta was blank (found by tovox, 2026-12-26). `TWindowDeposit::set_meseta` wrote the balance at the console's
   offset 0x20, where a 64-bit PC keeps the number's color. Fixed in `override/TWindowDeposit_set_meseta.cpp`; the last
   check of `--rtr-packs-check` covers it. The converter does not name such a write when the pointer has no type; a
-  search of the converted source found no other. Not reported to pre:burst.
+  search of the converted source found no other. The branch `fix-bank-meseta` holds this fix alone.
 
 ## A console or Dolphin save cannot be loaded yet (2026-12-26)
 

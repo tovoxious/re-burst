@@ -11,6 +11,25 @@ sonarlib.
 
 ---
 
+## This fork: Return to Ragol on PC (experimental)
+
+The branch `rtr` is the start of a PC version of [Return to Ragol](https://github.com/tovoxious/return-to-ragol), a romhack of
+PSO Episode I & II Plus, built on top of pre:burst. It is an unofficial fan project, unfinished, and has no downloads.
+It has no game files; you need your own disc. Everything it adds to pre:burst:
+
+- Return to Ragol's data (items, enemies, drops) read from your own disc images, and its three Item Packs
+- models rounded off when the disc is imported (the Booma family with a short coat of fur, one RAmarl), as an option
+- a direct link between two players, and enemies that move and attack alike for both, in the Forest only
+
+Characters and saves made with it are for testing. The details, the measurements and the known gaps are in
+[rtr/README.md](rtr/README.md). The branch `fix-bank-meseta` is a fix meant for pre:burst itself. Claude (Anthropic's AI)
+helped write the code and the notes.
+
+pre:burst and re:burst are the work of [team-osp](https://github.com/team-osp/re-burst); please report problems that also
+happen without Return to Ragol there. The rest of this page is theirs.
+
+---
+
 ## Playing pre:burst
 
 ### 1. Required Disc Image

@@ -17,8 +17,8 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 find_package(Python3 3.11 COMPONENTS Interpreter REQUIRED)
 
 set(SONARLIB_DIR "" CACHE PATH "A sonarlib checkout to build against instead of the pinned commit (empty: fetch it)")
-# Return to Ragol needs its own sonarlib, the checkout next to this one. Without this, a command run with no SONARLIB_DIR
-# would fetch the public one, which cannot build ours.
+# Return to Ragol needs its own sonarlib: a checkout next to this one, or else the branch rtr of tovoxious/sonarlib (the
+# default of SONARLIB_REF below). team-osp's cannot build this branch.
 if(NOT SONARLIB_DIR AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../rtr-pc-sonarlib/CMakeLists.txt")
     file(REAL_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../rtr-pc-sonarlib" _rtr_sonarlib)
     set(SONARLIB_DIR "${_rtr_sonarlib}" CACHE PATH "" FORCE)
@@ -72,7 +72,7 @@ include(FetchContent)
 #   3. sonarlib.lock       (immutable release lockfile present only on release tags v*)
 #   4. Branch-paired HEAD  (staging -> sonarlib/staging, master -> sonarlib/master)
 set(SONARLIB_GIT_REPOSITORY "https://github.com/team-osp/sonarlib.git" CACHE STRING "Default sonarlib Git repository")
-set(SONARLIB_REF "" CACHE STRING "Optional explicit sonarlib ref override (branch, tag, SHA, #PR, or owner/repo@ref)")
+set(SONARLIB_REF "tovoxious/sonarlib@rtr" CACHE STRING "Optional explicit sonarlib ref override (branch, tag, SHA, #PR, or owner/repo@ref)")
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/sonarlib.lock")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/sonarlib.lock")
 endif()
