@@ -1,7 +1,9 @@
 // sonar-override: psov3 .text:0x801FF5E4 change
 // Online split-screen: save all N local characters cleanly via setup_player_battle_ctrls() +
 // copy_chr_slots_from_request() without running the single-player anti-duplication inventory/bank wipe.
+// Return to Ragol's item packs (seam/rtr_packs_save.h): that wipe takes items 31 to 45 too.
 #include "online_split.h"
+#include "rtr_packs_save.h"
 
 s32 TAdSinglePlyChrSelectGC::load_character_from_card(int card_file) {
     CharacterFile *file;
@@ -149,6 +151,7 @@ s32 TAdSinglePlyChrSelectGC::load_character_from_card(int card_file) {
                             p++;
                         }
                         *(u8 *)card_character_save_buffer->get_selected_slot() = 0;
+                        rtr_record_forget();
                         memset(card_character_save_buffer->get_selected_record()->bank_items, 0,
                                sizeof(card_character_save_buffer->get_selected_record()->bank_items));
                         card_character_save_buffer->get_selected_record()->bank_item_count = 0;

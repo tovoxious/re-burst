@@ -3,6 +3,7 @@
 // section (sl_ui_add_page_section on "Saves"), supporting both cards in the save store and external GameCube
 // .raw / .gcp memory card images.
 #include "preburst_seam_internal.h"
+#include "rtr_packs_save.h"
 
 #include <sonar/endian.h>
 #include <sonar/fmt/card/card.h>
@@ -758,6 +759,11 @@ sl_result import_character(const char* src_source, uint32_t src_slot, const char
         SL_WARN("preburst.card", "could not convert character slot between big-endian and native formats");
         return SL_ERROR_UNSUPPORTED;
     }
+
+    // Return to Ragol's items 31 to 45, which the file keeps behind the slots.
+    rtr_record_copy(src.char_blocks.data(), src.char_blocks.size(), static_cast<int>(src_slot),
+                    dst.char_gci.data() + SL_CARD_GCI_HEADER_SIZE, dst.char_gci.size() - SL_CARD_GCI_HEADER_SIZE,
+                    static_cast<int>(dst_slot));
 
     // Bump save_count so the game accepts the updated character file.
     const uint32_t sc = load_u32(dst.decrypted.data() + pso_char_save_count_offset, dst.big_endian) + 1;

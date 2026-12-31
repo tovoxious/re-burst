@@ -114,6 +114,7 @@ int preburst_check_texture_wave_dirty();
 int preburst_check_model_check();
 int preburst_check_online_overrides();
 int preburst_check_rtr_packs();
+int preburst_check_rtr_packs_save();
 int preburst_check_quest_speaker();
 int preburst_check_ginja_swap();
 int preburst_check_light_world_space();
@@ -240,6 +241,7 @@ int main(int argc, char** argv) {
         {"distance_model_writes", preburst_check_distance_model_writes},
         {"online_overrides", preburst_check_online_overrides},
         {"rtr_packs", preburst_check_rtr_packs},
+        {"rtr_packs_save", preburst_check_rtr_packs_save},
         {"quest_speaker", preburst_check_quest_speaker},
         {"distance_near_view", preburst_check_distance_near_view},
     };

@@ -89,8 +89,9 @@ which were used, so a save means the same in both.
 - `preburst_port.exe --package ..\rtr-pc-run\rtr.pkg --headless --input-script tests\episode1_input.txt --start-floor 1:0 --rtr-packs-check --ticks 5200`:
   a new character uses all three in and out of order and fills the pack to 35 and 45. Expected: `0 failures`.
 
-Not in yet, so only for test characters: items past the 30th are not saved, and the shop, bank, mag and equip menus show
-only the first 30. They leave the rest out; they never write past their lists.
+Items past the 30th are saved where the console release saves them, so a save can go either way
+(`seam/rtr_packs_save.h`; `ctest --test-dir build -R preburst_rtr_packs_save`). The shop, bank, mag and equip menus list
+all of them.
 
 `rtr\run.ps1 ... --rtr-packs-gift` is for playtests: a character with no pack used or held gets two Rico's Blessings, an
 Elly's Grace, and Sabers up to 30 items. Only for test characters.

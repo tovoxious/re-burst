@@ -9,6 +9,9 @@
 #include "preburst_seam.h"
 #include "rtr_packs.h"
 
+#include "pso/ui/CounterTextLookup.h"
+#include "pso/ui/city/TShopEquipmentSellWindow.h"
+#include "pso/ui/city/TShopKeepItemWindow.h"
 #include "pso/ui/window/TWindowDeposit.h"
 #include "pso/ui/window/TWindowItemNumber.h"
 #include "pso/item/TItem.h"
@@ -23,7 +26,9 @@
 #include "pso/player/TPlyInventory.h"
 #include "pso/player/TPlyItem.h"
 #include "pso/system/MainPhaseState.h"
+#include "pso/system/task/TMainTask.h"
 #include "pso/ui/keyboard/SystemBootInit.h"
+#include "pso/ui/window/TWindowSubEquipKind.h"
 #include "pso/ui/window/TWindowSubItemList.h"
 #include "pso/ui/window/WindowLayout.h"
 #include "pso/ui/window/WindowLayoutEntries.h"
@@ -84,7 +89,7 @@ bool use(TObjPlayer* player, int pack) {
     return id != -1 && try_send_6x27_use_item(player, id) != 0;
 }
 
-// The save's copy and a list of the game's size: 30 written, and nothing past them.
+// The character file's copy and a list of the game's size: 30 written, and nothing past them.
 void check_lists(TObjPlayer* player) {
     TPlyInventoryItem saved[rtr_console_items + 2];
     TPlyInventoryItem saved_before[2];
@@ -99,7 +104,7 @@ void check_lists(TObjPlayer* player) {
     const bool untouched = std::memcmp(&saved[rtr_console_items], saved_before, sizeof saved_before) == 0 &&
                            std::memcmp(&ids[rtr_console_items], ids_before, sizeof ids_before) == 0;
     check(exported == rtr_console_items && listed == rtr_console_items && untouched,
-          "a save and the game's own lists take 30 items and write nothing past them");
+          "the character file and the game's own lists take 30 items and write nothing past them");
 }
 
 void check_window(int items, const char* what) {
@@ -110,6 +115,45 @@ void check_window(int items, const char* what) {
     // The items, the battle items the game always lists and the meseta.
     check(window->item_count == items && window->entry_count > items && window->entry_count <= items + 6, what);
     window->queue_destruction();
+}
+
+// The bank's and the shops' lists and the menus a weapon is picked in, each made as the game makes it.
+void check_menus(TObjPlayer* player, int items) {
+    int weapons = 0;
+    int sellable = 0; // the game leaves out what no shop buys, the mag
+    s32 ids[rtr_most_items];
+    rtr_list_room = rtr_most_items;
+    const int count = player->inventory_objects->run_and_get_result(ids);
+    rtr_list_room = rtr_console_items;
+    for (int i = 0; i < count; ++i) {
+        TItem* const item = find_item_by_id(ids[i]);
+        weapons += item->item_type == 0;
+        sellable += TShopEquipmentSellWindow::get_item_data_value(item) > 0;
+    }
+
+    TShopKeepItemWindow* const bank = new TShopKeepItemWindow(tl_05, nullptr, player);
+    bank->rebuild_item_list();
+    check(bank->entry_count == items, "the Check Room lists every item");
+    bank->queue_destruction();
+    TShopEquipmentSellWindow* const shop = new TShopEquipmentSellWindow(tl_05, nullptr, player, SHOP_TEXT_ARMS_SHOP);
+    shop->build_sell_list();
+    check(sellable > rtr_console_items && shop->entry_count == sellable,
+          "the shop's sell list lists every item it buys");
+    shop->queue_destruction();
+
+    const NJS_POINT2 size = {308.0f, 184.0f};
+    TWindowSubEquipKind* const equip = create_equip_kind_window(get_window_layout_position(3), &size, local_client_id);
+    equip->add_equip_candidates_by_type(0);
+    check(weapons > rtr_console_items && equip->entry_count >= weapons, "the equip list lists every weapon");
+    equip->queue_destruction();
+}
+
+// The save's items and record, read back into a new inventory as a loaded character's are.
+void check_rebuilt(TObjPlayer* player, int items) {
+    rebuild_player_inventory(player);
+    check(held(player) == items, "a saved and loaded pack holds every item");
+    rebuild_player_inventory(player);
+    check(held(player) == items && player->inventory_objects->sort_items() == 1, "and again, and sorts");
 }
 
 bool holds_a_pack(TObjPlayer* player) {
@@ -170,6 +214,8 @@ void step(TObjPlayer* player, int number) {
         check(player->inventory_objects->sort_items() == 1, "45 items sort");
         check_lists(player);
         check_window(45, "the Item List window lists all 45");
+        check_menus(player, 45);
+        check_rebuilt(player, 45);
         break;
     case 5: {
         // The bank's balance, blank before override/TWindowDeposit_set_meseta.cpp. The window stays, for a picture.

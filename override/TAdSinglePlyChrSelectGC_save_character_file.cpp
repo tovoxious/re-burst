@@ -1,6 +1,9 @@
 // sonar-override: psov3 .text:0x80200A44 portability
 // The character file's descriptor, as the game's own, with the episode's and the character's card records named, for
 // the reason build_save_file's override gives.
+// Return to Ragol's item packs (seam/rtr_packs_save.h): items 31 to 45 go into the same file, behind the game's data.
+#include "rtr_packs_save.h"
+
 void TAdSinglePlyChrSelectGC::save_character_file(int use_primary) {
     CardSaveDescriptor f;
     memset(&f, 0, sizeof(f));
@@ -19,6 +22,8 @@ void TAdSinglePlyChrSelectGC::save_character_file(int use_primary) {
     }
     f.size = 0x1156C;
     TAdPlayerLoadGC::build_save_file_image(character_save_file_buffer, &f);
+    rtr_records_store(use_primary != 0 ? RTR_CARD_MAIN : RTR_CARD_SECOND, character_save_file_buffer,
+                      (size_t)character_save_file_block_count << 13);
     release_card_banner_and_icon(&f);
     if (use_primary != 0) {
         decrypt_char_data(card_character_save_buffer);

@@ -32,16 +32,16 @@ const TObjPlayer* local_player() {
     return player_slot_table[local_client_id];
 }
 
+} // namespace
+
+int rtr_list_room = rtr_console_items;
+
 // The console release's test: one view, no server, and one of the card's own characters.
-bool packs_count() {
+bool rtr_packs_count(void) {
     return split_screen_view_count == 1 && TLobby::protocol_instance == nullptr &&
            TAdSinglePlyChrSelectGC::selection_index >= 0 &&
            TAdSinglePlyChrSelectGC::selection_index <= last_main_character;
 }
-
-} // namespace
-
-int rtr_list_room = rtr_console_items;
 
 int rtr_pack_tier(void) {
     int tier = 0;
@@ -52,7 +52,7 @@ int rtr_pack_tier(void) {
 
 int rtr_pack_capacity_of(const TPlyItem* inventory) {
     const TObjPlayer* const player = local_player();
-    if (inventory == nullptr || player == nullptr || player->inventory_objects != inventory || !packs_count())
+    if (inventory == nullptr || player == nullptr || player->inventory_objects != inventory || !rtr_packs_count())
         return rtr_console_items;
     return rtr_console_items + items_per_pack * rtr_pack_tier();
 }
@@ -70,7 +70,7 @@ int rtr_pack_item(const TItem* item) {
 }
 
 bool rtr_pack_usable(TObjPlayer* player, int pack) {
-    return player != nullptr && player == local_player() && packs_count() && pack <= packs &&
+    return player != nullptr && player == local_player() && rtr_packs_count() && pack <= packs &&
            pack == rtr_pack_tier() + 1;
 }
 

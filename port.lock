@@ -60,6 +60,24 @@
       "original": "include/pso/ui/charcreate/CharacterLoadBuffer.h"
     },
     {
+      "base": "309ac752f1fcf11ec739ef362138623a6a53114e",
+      "file": "include/pso/ui/city/TShopEquipmentSellWindow.h",
+      "kind": "change",
+      "original": "include/pso/ui/city/TShopEquipmentSellWindow.h"
+    },
+    {
+      "base": "d17c68593ac4d6abdd5503dc209c34df0d6f671a",
+      "file": "include/pso/ui/city/TShopJudgmentItemWindow.h",
+      "kind": "change",
+      "original": "include/pso/ui/city/TShopJudgmentItemWindow.h"
+    },
+    {
+      "base": "d00370f7e9cd00a9e8e74c4be6998990b454d144",
+      "file": "include/pso/ui/city/TShopKeepItemWindow.h",
+      "kind": "change",
+      "original": "include/pso/ui/city/TShopKeepItemWindow.h"
+    },
+    {
       "base": "cbb84f772b6ada404383a7dc50f0985250516b97",
       "file": "include/pso/ui/window/TWindowItemCursor.h",
       "kind": "portability",
@@ -599,6 +617,19 @@
       "unit": "psov3/pso/ui/frontend/TAdRayGC"
     },
     {
+      "address": ".text:0x802002E8",
+      "begin": 81596,
+      "blob": "421e1e1586dcdada85d1cee18ecca4096d709425",
+      "end": 82978,
+      "file": "override/TAdSinglePlyChrSelectGC_apply_loaded_character.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/ui/frontend/TAdSinglePlyChrSelectGC_CardSequence.cpp",
+      "symbol": "apply_loaded_character__23TAdSinglePlyChrSelectGCFi",
+      "text_sha256": "a5d208072a9c3ef3446a00c0b4a85a425547a30358834220107f1be525a940ac",
+      "unit": "psov3/pso/ui/frontend/TAdSinglePlyChrSelectGC_CardSequence"
+    },
+    {
       "address": ".text:0x80200998",
       "begin": 86707,
       "blob": "421e1e1586dcdada85d1cee18ecca4096d709425",
@@ -674,6 +705,19 @@
       "source": "src/pso/ui/frontend/TAdSinglePlyChrSelectGC_CardSequence.cpp",
       "symbol": "load_character_from_card__23TAdSinglePlyChrSelectGCFi",
       "text_sha256": "6d83f5f6984d0e2215b541b0dd0ffc5890a5808f73f017fa693999f5b6180e1b",
+      "unit": "psov3/pso/ui/frontend/TAdSinglePlyChrSelectGC_CardSequence"
+    },
+    {
+      "address": ".text:0x80200B28",
+      "begin": 88405,
+      "blob": "421e1e1586dcdada85d1cee18ecca4096d709425",
+      "end": 89581,
+      "file": "override/TAdSinglePlyChrSelectGC_reset_character_data.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/ui/frontend/TAdSinglePlyChrSelectGC_CardSequence.cpp",
+      "symbol": "reset_character_data__23TAdSinglePlyChrSelectGCFv",
+      "text_sha256": "7432db4a67dadf2d37db883d9aeca6af156bd7abe106974fa010aa30f8c39eed",
       "unit": "psov3/pso/ui/frontend/TAdSinglePlyChrSelectGC_CardSequence"
     },
     {
@@ -2588,6 +2632,19 @@
       "unit": "psov3/SceneFog"
     },
     {
+      "address": ".text:0x801B81E8",
+      "begin": 84110,
+      "blob": "c1d460634ab4f5184bc8a9a815de01a6e75d4d52",
+      "end": 84620,
+      "file": "override/TObjPlayer_bind_saved_inventory_equipment.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/player/TObjPlayer.cpp",
+      "symbol": "bind_saved_inventory_equipment__10TObjPlayerFP10TObjPlayerP17TPlyInventoryItemi",
+      "text_sha256": "a8b141010c291dd5e6beb36eee18d97ea8fe6294e13c57b4fb58d031a4911af7",
+      "unit": "psov3/pso/player/TObjPlayer"
+    },
+    {
       "address": ".text:0x801B91F0",
       "begin": 70230,
       "blob": "c1d460634ab4f5184bc8a9a815de01a6e75d4d52",
@@ -2833,6 +2890,19 @@
       "symbol": "render__16TPlayerFootStampFv",
       "text_sha256": "b623545e8fa7f8b0e36efa87f395f6af1d331233517bca26a8c7e241fe843f45",
       "unit": "psov3/pso/player/TPlayerFootStamp"
+    },
+    {
+      "address": ".text:0x801D48C4",
+      "begin": 15983,
+      "blob": "46e52eab32ff4776151769a550acfcd72d57b64c",
+      "end": 16187,
+      "file": "override/TPlyItem_run_state_query.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/player/TPlyItem.cpp",
+      "symbol": "run_state_query__8TPlyItemFP17TPlyInventoryItem",
+      "text_sha256": "c94fd6ca228a041ac6a58fce4043235221963d6a29a040f4b6d9fbf349ec480d",
+      "unit": "psov3/pso/player/TPlyItem"
     },
     {
       "address": ".text:0x801D4368",
@@ -3394,6 +3464,19 @@
       "unit": "psov3/pso/system/scene/TScene"
     },
     {
+      "address": ".text:0x8021CF04",
+      "begin": 3730,
+      "blob": "cc18af8298e06b5f839af12618888bf10b25b452",
+      "end": 7338,
+      "file": "override/TShopEquipmentSellWindow_build_sell_list.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/ui/city/TShopEquipmentSellWindow.cpp",
+      "symbol": "build_sell_list__24TShopEquipmentSellWindowFv",
+      "text_sha256": "79e96551f96a20db8a917fbc92c51b7faa8f2835f567cb1b16893a91f0eb26cd",
+      "unit": "psov3/pso/ui/city/TShopEquipmentSellWindow"
+    },
+    {
       "address": ".text:0x8021DDB8",
       "begin": 5893,
       "blob": "4cbbe0b6f7e9bb568abfa35e4a65a0969d8b9445",
@@ -3405,6 +3488,32 @@
       "symbol": "run_task__14TShopGeneratorFv",
       "text_sha256": "86597603ab886c28b4f28c63543e034eb41030825c11a1c6a6b03e8e691ecbc9",
       "unit": "psov3/pso/item/shop/TShopGenerator"
+    },
+    {
+      "address": ".text:0x80221440",
+      "begin": 4097,
+      "blob": "32a45740f37900cef11d66e77e948cd940bd6210",
+      "end": 5272,
+      "file": "override/TShopJudgmentItemWindow_build_item_list.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/ui/city/TShopJudgmentItemWindow.cpp",
+      "symbol": "build_item_list__23TShopJudgmentItemWindowFv",
+      "text_sha256": "b223de02ae5b127de334a53dc919057045a5de93e111847f0f543b51012dfa97",
+      "unit": "psov3/pso/ui/city/TShopJudgmentItemWindow"
+    },
+    {
+      "address": ".text:0x80221F08",
+      "begin": 3244,
+      "blob": "3f7d8495bf17b08bc6fb8a1f18faf17232b599e6",
+      "end": 5507,
+      "file": "override/TShopKeepItemWindow_rebuild_item_list.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/ui/city/TShopKeepItemWindow.cpp",
+      "symbol": "rebuild_item_list__19TShopKeepItemWindowFv",
+      "text_sha256": "a1122d031bccc29ff33a6dbaf5999d0b65f194e1d6e062a984717dff5827e42d",
+      "unit": "psov3/pso/ui/city/TShopKeepItemWindow"
     },
     {
       "address": ".text:0x80078D24",
@@ -3641,6 +3750,84 @@
       "unit": "psov3/pso/ui/window/TWindowMainMenu"
     },
     {
+      "address": ".text:0x80278BD8",
+      "begin": 3743,
+      "blob": "10d348f714636ffaf553a9470ef83c34d7425c5c",
+      "end": 4462,
+      "file": "override/TWindowMenuIconLine_add_equip_candidates_by_group.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/ui/window/TWindowSubEquipKind.cpp",
+      "symbol": "add_equip_candidates_by_group__19TWindowMenuIconLineFUsUs",
+      "text_sha256": "eafd7048f5ac86a6b842754e0e165597019d8c9ba43b64edc7234376569b3673",
+      "unit": "psov3/pso/ui/window/TWindowSubEquipKind"
+    },
+    {
+      "address": ".text:0x80278CCC",
+      "begin": 3079,
+      "blob": "10d348f714636ffaf553a9470ef83c34d7425c5c",
+      "end": 3741,
+      "file": "override/TWindowMenuIconLine_add_equip_candidates_by_type.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/ui/window/TWindowSubEquipKind.cpp",
+      "symbol": "add_equip_candidates_by_type__19TWindowMenuIconLineFUs",
+      "text_sha256": "20971f2d5d9786fb30b5d84fc0fe762d68fdf6a4d994782f27f6c9099c13c3d3",
+      "unit": "psov3/pso/ui/window/TWindowSubEquipKind"
+    },
+    {
+      "address": ".text:0x802789E0",
+      "begin": 5617,
+      "blob": "10d348f714636ffaf553a9470ef83c34d7425c5c",
+      "end": 6299,
+      "file": "override/TWindowMenuIconLine_build_item_shortcut_list.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/ui/window/TWindowSubEquipKind.cpp",
+      "symbol": "build_item_shortcut_list__19TWindowMenuIconLineFv",
+      "text_sha256": "99ea3114fa69296009fffbcb40329ac18b7cb16649cfddbcd4a91d3c2adfc0dc",
+      "unit": "psov3/pso/ui/window/TWindowSubEquipKind"
+    },
+    {
+      "address": ".text:0x802788A8",
+      "begin": 6633,
+      "blob": "10d348f714636ffaf553a9470ef83c34d7425c5c",
+      "end": 7248,
+      "file": "override/TWindowMenuIconLine_build_usable_item_list.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/ui/window/TWindowSubEquipKind.cpp",
+      "symbol": "build_usable_item_list__19TWindowMenuIconLineFv",
+      "text_sha256": "54cc8ffcd5b0ed366022e47c8d303bba3ff42fafe36bbad9bc44912fa62d50c9",
+      "unit": "psov3/pso/ui/window/TWindowSubEquipKind"
+    },
+    {
+      "address": ".text:0x80278AB4",
+      "begin": 4464,
+      "blob": "10d348f714636ffaf553a9470ef83c34d7425c5c",
+      "end": 5615,
+      "file": "override/TWindowMenuIconLine_build_weapon_shortcut_list.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/ui/window/TWindowSubEquipKind.cpp",
+      "symbol": "build_weapon_shortcut_list__19TWindowMenuIconLineFv",
+      "text_sha256": "5964cc915dbebf239f9f243a907dfbe65074fd6ae8a5c9adcbcf4453065c9575",
+      "unit": "psov3/pso/ui/window/TWindowSubEquipKind"
+    },
+    {
+      "address": ".text:0x80278DA4",
+      "begin": 2501,
+      "blob": "10d348f714636ffaf553a9470ef83c34d7425c5c",
+      "end": 3077,
+      "file": "override/TWindowMenuIconLine_populate_judgment_item_list.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/ui/window/TWindowSubEquipKind.cpp",
+      "symbol": "populate_judgment_item_list__19TWindowMenuIconLineFv",
+      "text_sha256": "5288e8cf6e4aff0ab15e79ea26cae785ffe0796586f97e4d55c6c6e00e779095",
+      "unit": "psov3/pso/ui/window/TWindowSubEquipKind"
+    },
+    {
       "address": ".text:0x802ADCD8",
       "begin": 9769,
       "blob": "0b1552d556f4163e3d00d4dd79a917533a6b507b",
@@ -3691,6 +3878,19 @@
       "symbol": "run_task__17TWindowReturnCityFv",
       "text_sha256": "10b99072170db012ef2fbb6430e1e6894b8f57cd34e50602aff2ec57fa29e6c4",
       "unit": "psov3/pso/ui/window/TWindowReturnCity"
+    },
+    {
+      "address": ".text:0x80278FE0",
+      "begin": 1341,
+      "blob": "10d348f714636ffaf553a9470ef83c34d7425c5c",
+      "end": 1570,
+      "file": "override/TWindowSubEquipKind_TWindowSubEquipKind.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/ui/window/TWindowSubEquipKind.cpp",
+      "symbol": "__ct__19TWindowSubEquipKindFPC10NJS_POINT2l",
+      "text_sha256": "c69c414cf6f5ef32fcb3b17adb67a64f4c178f97f4c425529ca66e3707c24c91",
+      "unit": "psov3/pso/ui/window/TWindowSubEquipKind"
     },
     {
       "address": ".text:0x8027AEDC",
@@ -4369,6 +4569,19 @@
       "unit": "psov3/SinCosTable"
     },
     {
+      "address": ".text:0x80278E48",
+      "begin": 2291,
+      "blob": "10d348f714636ffaf553a9470ef83c34d7425c5c",
+      "end": 2499,
+      "file": "override/create_equip_kind_window.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/ui/window/TWindowSubEquipKind.cpp",
+      "symbol": "create_equip_kind_window__FPC10NJS_POINT2PC10NJS_POINT2l",
+      "text_sha256": "f12215117c4fe3d7d69d01ddbad316db58f97d003f0e7020772f0abbea9bbcfc",
+      "unit": "psov3/pso/ui/window/TWindowSubEquipKind"
+    },
+    {
       "address": ".text:0x8027AD5C",
       "begin": 1502,
       "blob": "2c7200d227d1d52f2a4322d34bd51ef2479941fe",
@@ -4445,6 +4658,19 @@
       "symbol": "decrypt_network_info_cipher_block__FPUlP22NetworkInfoCipherBlockP22NetworkInfoCipherBlock",
       "text_sha256": "a7cc90be66390bd0f8380b53ece51784f63692d658d40647bc7b79c04298b333",
       "unit": "psov3/NetworkInfoCodec"
+    },
+    {
+      "address": ".text:0x80200418",
+      "begin": 82980,
+      "blob": "421e1e1586dcdada85d1cee18ecca4096d709425",
+      "end": 83480,
+      "file": "override/decrypt_secondary_card_buffer.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/ui/frontend/TAdSinglePlyChrSelectGC_CardSequence.cpp",
+      "symbol": "decrypt_secondary_card_buffer__Fv",
+      "text_sha256": "c6859d2d0efba885dca50e7f16ae9522b20a9a6d2cd29d191db319b046cfc626",
+      "unit": "psov3/pso/ui/frontend/TAdSinglePlyChrSelectGC_CardSequence"
     },
     {
       "address": ".text:0x802A8140",

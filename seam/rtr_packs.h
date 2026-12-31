@@ -15,6 +15,8 @@ constexpr int rtr_most_items = 45;
 
 // The packs the character has used, 0 to 3: the flags in order, up to the first that is clear.
 int rtr_pack_tier(void);
+// Whether the packs count now: the offline game for one player, with one of the card's own four characters.
+bool rtr_packs_count(void);
 // The items an inventory may hold: 30 and 5 for each pack used when it is the local player's in the offline game for
 // one player, otherwise 30.
 int rtr_pack_capacity_of(const TPlyItem* inventory);
