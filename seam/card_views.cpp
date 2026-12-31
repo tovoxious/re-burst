@@ -500,7 +500,8 @@ void character_to_console(void*, const sl_card_dir_entry*, const void* host, voi
     write_header_crc(dst, true);
 
     auto host_file = std::make_unique<CharacterFile>();
-    std::memcpy(host_file.get(), host_plain.data(), pso_char_size);
+    const unsigned char* const plain = host_plain.data();
+    std::memcpy(host_file.get(), plain, pso_char_size);
     std::vector<uint8_t> console_plain(pso_char_size, 0);
     convert_char_file_host_to_console(console_plain.data(), host_file.get());
     encrypt_payload_preserving_cipher_seed(console_plain.data(), pso_char_size, pso_char_seed_off, true, serial_seed,
@@ -554,7 +555,8 @@ void guild_to_console(void*, const sl_card_dir_entry*, const void* host, void* c
     write_header_crc(dst, true);
 
     auto host_guild = std::make_unique<GuildCardSaveData>();
-    std::memcpy(host_guild.get(), host_plain.data(), pso_guild_size);
+    const unsigned char* const plain = host_plain.data();
+    std::memcpy(host_guild.get(), plain, pso_guild_size);
     std::vector<uint8_t> console_plain(pso_guild_size, 0);
     pso_saves_GuildCardSaveData_to_console(console_plain.data(), host_guild.get());
     encrypt_payload_preserving_cipher_seed(console_plain.data(), pso_guild_size, pso_guild_seed_off, true, serial_seed,
