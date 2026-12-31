@@ -148,6 +148,26 @@ void check_menus(TObjPlayer* player, int items) {
     equip->queue_destruction();
 }
 
+// An S-Rank's name: the letters typed for it only in front of a plain type's, and never a space in front.
+void check_name(int group, int index, int grind, const char* letters, const char* wanted, const char* what) {
+    TItemData data;
+    init_srank_weapon_item(&data, letters, static_cast<u8>(group));
+    data.data1.data_u8[2] = static_cast<u8>(index);
+    data.data1.data_u8[3] = static_cast<u8>(grind);
+    char name[64] = "";
+    data.format_item_name(name);
+    check(std::strcmp(name, wanted) == 0, what);
+    if (std::strcmp(name, wanted) != 0)
+        std::printf("preburst_rtr_check: the name is \"%s\", not \"%s\"\n", name, wanted);
+}
+
+void check_names() {
+    check_name(0x7F, 0, 0, "", "NEEDLE", "a plain S-Rank with nothing typed shows its type");
+    check_name(0x7F, 0, 5, "RAGOL", "RAGOL NEEDLE +5", "a plain S-Rank shows the typed name and its type");
+    check_name(0x7F, 2, 0, "", "HOLY RAY", "a named S-Rank shows its name");
+    check_name(0x7F, 2, 70, "RAGOL", "HOLY RAY +70", "a named S-Rank shows only its name");
+}
+
 // The save's items and record, read back into a new inventory as a loaded character's are.
 void check_rebuilt(TObjPlayer* player, int items) {
     rebuild_player_inventory(player);
@@ -216,6 +236,7 @@ void step(TObjPlayer* player, int number) {
         check_window(45, "the Item List window lists all 45");
         check_menus(player, 45);
         check_rebuilt(player, 45);
+        check_names();
         break;
     case 5: {
         // The bank's balance, blank before override/TWindowDeposit_set_meseta.cpp. The window stays, for a picture.

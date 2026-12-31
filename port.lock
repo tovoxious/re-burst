@@ -1319,6 +1319,19 @@
       "unit": "psov3/pso/item/TItemData"
     },
     {
+      "address": ".text:0x8010E59C",
+      "begin": 7027,
+      "blob": "e68bdb07966953821f41f4cf9d9b7e1902a51c11",
+      "end": 10969,
+      "file": "override/TItemData_format_item_name.cpp",
+      "kind": "change",
+      "module": "psov3",
+      "source": "src/pso/item/TItemData.cpp",
+      "symbol": "format_item_name__9TItemDataFPc",
+      "text_sha256": "5ef8dd797ad01870a36909eecdf5dd295f239b27fb75bb4a04ca1f2c0a664743",
+      "unit": "psov3/pso/item/TItemData"
+    },
+    {
       "address": ".text:0x8010C52C",
       "begin": 42250,
       "blob": "e68bdb07966953821f41f4cf9d9b7e1902a51c11",
