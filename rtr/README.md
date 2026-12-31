@@ -11,9 +11,9 @@ never edited. No game files are ever committed. Packages made from a disc live o
 
 | What | Where | Commit |
 |---|---|---|
-| pre:burst, `staging` | this repository, branch `rtr` | on top of `c4782c5` (2026-12-30) |
+| pre:burst, `staging` | this repository, branch `rtr` | up to `daaf372` (2026-12-30) |
 | pso-decomp | `decomp/` | `f6105a0e168564716390be6d03b651ec9d7ebe92` |
-| sonarlib, `staging` | [tovoxious/sonarlib](https://github.com/tovoxious/sonarlib), branch `rtr` | on top of `6b1c15f4` (2026-12-30) |
+| sonarlib, `staging` | [tovoxious/sonarlib](https://github.com/tovoxious/sonarlib), branch `rtr` | up to `8f9aa59b` (2026-12-30) |
 
 The build takes the sonarlib in `SONARLIB_DIR`, else a checkout named `rtr-pc-sonarlib` next to this one, else it fetches
 the branch `rtr` of the fork (our lines in `CMakeLists.txt`). team-osp's own sonarlib cannot build this branch: the
@@ -30,6 +30,9 @@ MSYS2 at `C:\msys64` with the CLANG64 packages from the main README. Then, in Po
 .\preburst build
 .\preburst test
 ```
+
+With MSYS2's libarchive installed, sonarlib links to it, and the game then starts only where its DLLs are found.
+`-DCMAKE_DISABLE_FIND_PACKAGE_LibArchive=ON` leaves it out; texture packs are then unpacked by Windows' own `tar.exe`.
 
 ## Import a disc
 
@@ -389,10 +392,9 @@ bosses. An enemy that one copy does not have at all is not brought back there.
   check of `--rtr-packs-check` covers it. The converter does not name such a write when the pointer has no type; a
   search of the converted source found no other. The branch `fix-bank-meseta` holds this fix alone.
 
-## A console or Dolphin save cannot be loaded yet (2026-12-26)
+## GameCube and Dolphin saves
 
-`sl-card import` copies the files, but the port reads and writes their numbers in the PC's byte order, and a GameCube save
-has them in the other. The game then calls a sound save damaged and offers to delete it. **Never answer yes, and never
-import the only copy of a card.** newserv refuses the port's own saves for the same reason. The proof: the system file's
-checksum is right in console order on a Dolphin card and right in PC order on the port's. PSO also ties a save to its
-card's serial number, which importing loose `.gci` files changes. Both belong to the save work.
+pre:burst reads and writes them since its commit `b53f7af` (2026-12-30), and turns older PC saves into the GameCube format
+the first time the game starts. Tried here on copies of two test cards from before: both were converted. **Not tried yet:**
+a real card with a Return to Ragol character. Until then use copies only, and never answer yes when the game offers to
+delete a save it calls damaged.
